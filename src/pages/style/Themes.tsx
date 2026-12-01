@@ -9,16 +9,16 @@ import {isDarkTheme, type Theme, THEME_INFO, THEMES, useTheme} from "@/context/T
 type Group = { title: string; line: string; names: string[]; text?: boolean };
 
 const GROUPS: Group[] = [
-    {title: "Ground", line: "The page, from its lightest to its deepest.", names: ["bg-lt", "bg", "bg-da"]},
+    {title: "Background", line: "Background colours used for the pages.", names: ["bg-lt", "bg", "bg-da"]},
     {
         title: "Text",
-        line: "From titles to the faintest. text-5 is the last one to read. text-6 is for decoration.",
+        line: "From titles to the faintest. text-5 is the last one for reading. text-6 is for decoration.",
         names: ["text-strong", "text", "text-2", "text-3", "text-4", "text-5", "text-6"],
         text: true,
     },
-    {title: "Primary", line: "The theme's own colour. The hero starts from it.", names: ["primary-ltx", "primary-lt", "primary", "primary-da"]},
-    {title: "Secondary", line: "The one bright colour: links, focus, what's picked.", names: ["secondary-lt", "secondary", "secondary-da"]},
-    {title: "Accent", line: "A soft second colour.", names: ["accent-lt", "accent", "accent-da"]},
+    {title: "Primary", line: "The theme's main colour. The hero background starts from it.", names: ["primary-ltx", "primary-lt", "primary", "primary-da"]},
+    {title: "Secondary", line: "A brighter colour for links, focus, what's selected.", names: ["secondary-lt", "secondary", "secondary-da"]},
+    {title: "Accent", line: "A softer second colour.", names: ["accent-lt", "accent", "accent-da"]},
     {title: "Borders", line: "Lines and edges.", names: ["border-lt", "border", "border-da"]},
 ];
 

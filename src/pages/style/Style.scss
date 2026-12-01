@@ -860,3 +860,194 @@
     font-family: var(--font-code);
     font-size: var(--fs-xs);
 }
+
+// The Colours grid's swatches wait out of sight until the grid comes on screen, then come in by swatches.ts. With reduced
+// motion they're simply there.
+@media (prefers-reduced-motion: no-preference) {
+    .style_colours[data-arrived="no"] .style_swatch {
+        opacity: 0;
+    }
+}
+
+// The section head's buttons, side by side (Paint, Copy as CSS).
+.style_section-head > .style_head-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+// Paint (Paint.tsx). The fill's circle grows by this radius, registered so it can be animated.
+@property --paint-r {
+    syntax: "<length>";
+    inherits: false;
+    initial-value: 0px;
+}
+
+// While painting: the cursor is a drop of the colour over the page, not over the navbar or the pill.
+.style[data-painting],
+.style[data-painting] :not(nav, nav *, [data-paint-ui], [data-paint-ui] *) {
+    cursor: var(--paint-cursor);
+}
+
+// The cursor is inherited: the navbar and the pill take theirs back.
+.style[data-painting] :is(nav, [data-paint-ui]) {
+    cursor: auto;
+}
+
+// The pill at the bottom of the screen: the colour, what to do, Undo, Reset and Done.
+.style_paint {
+    position: fixed;
+    left: 50%;
+    bottom: calc(1.25rem + env(safe-area-inset-bottom));
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    max-width: calc(100vw - 2rem);
+    box-sizing: border-box;
+    padding: 0.5rem 0.5rem 0.5rem 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: var(--r-full);
+    background: var(--bg-lt);
+    box-shadow: 0 12px 32px -12px rgb(0 0 0 / 0.3);
+    color: var(--text);
+    transform: translateX(-50%);
+    animation-name: style-paint-in;
+    animation-duration: 0.35s;
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+
+    button {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.45rem 0.85rem;
+        border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+        border-radius: var(--r-full);
+        background: none;
+        color: var(--text-2);
+        font-family: inherit;
+        font-size: var(--fs-smm);
+        white-space: nowrap;
+        cursor: pointer;
+
+        &:hover:not(:disabled) {
+            border-color: color-mix(in srgb, var(--text) 40%, transparent);
+        }
+
+        &:disabled {
+            opacity: var(--opacity-disabled);
+            cursor: default;
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--secondary);
+            outline-offset: 2px;
+        }
+    }
+
+    // On a phone, Undo and Reset are their icons.
+    @media (max-width: 480px) {
+        .style_paint-label {
+            display: none;
+        }
+    }
+
+    .style_paint-done {
+        border-color: var(--text);
+        background: var(--text);
+        color: var(--bg-lt);
+    }
+}
+
+@keyframes style-paint-in {
+    from {
+        opacity: 0;
+        transform: translate(-50%, 1rem);
+    }
+}
+
+.style_paint-colour {
+    flex-shrink: 0;
+    width: 2rem;
+    height: 2rem;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 15%, transparent);
+    transition: background-color 0.2s;
+}
+
+.style_paint-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin-right: 0.25rem;
+    line-height: 1.25;
+
+    strong {
+        font-family: var(--font-code);
+        font-size: var(--fs-smm);
+        font-weight: 600;
+    }
+
+    span {
+        color: var(--text-4);
+        font-size: var(--fs-xs);
+    }
+
+    // On a phone, the colour's dot and hex say enough.
+    @media (max-width: 480px) {
+        span {
+            display: none;
+        }
+    }
+}
+
+// What a click would paint, outlined under the pointer: dashed, inside its edge (so a parent's clipping doesn't hide
+// it), in its own text colour, which reads on it, painted or not.
+.style[data-painting][data-paint-aim],
+.style[data-painting] [data-paint-aim] {
+    outline: 2px dashed color-mix(in srgb, var(--text) 70%, transparent);
+    outline-offset: -2px;
+}
+
+// The Paint button asks to be tried (Jerry): a border of the palette's vivid colours. A click that starts painting
+// slides the colours along once, and while painting they show through it, faintly.
+.btn.style_paint-button {
+    // The colours twice over, at twice the width: all of them show, and the slide ends where it began.
+    --rainbow: linear-gradient(90deg, #e15957, #ed8641, #f0cf4c, #4eb068, #21adad, #6290e7, #886acf, #d863a0,
+        #e15957, #ed8641, #f0cf4c, #4eb068, #21adad, #6290e7, #886acf, #d863a0, #e15957);
+
+    border: 2px solid transparent;
+    font-weight: 600;
+
+    // Its hover too, or the button's own hover (a background) would take the border away.
+    &,
+    &:hover:not(:disabled) {
+        background-image: linear-gradient(var(--bg-lt), var(--bg-lt)), var(--rainbow);
+        background-size: 100% 100%, 200% 100%;
+        background-origin: padding-box, border-box;
+        background-clip: padding-box, border-box;
+    }
+
+    &[aria-pressed="true"],
+    &[aria-pressed="true"]:hover:not(:disabled) {
+        background-image: linear-gradient(color-mix(in srgb, var(--bg-lt) 78%, transparent), color-mix(in srgb, var(--bg-lt) 78%, transparent)), var(--rainbow);
+    }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .btn.style_paint-button[aria-pressed="true"] {
+        animation-name: style-paint-slide;
+        animation-duration: 0.9s;
+        animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+}
+
+@keyframes style-paint-slide {
+    from {
+        background-position: 0 0, 0 0;
+    }
+
+    to {
+        background-position: 0 0, 100% 0;
+    }
+}

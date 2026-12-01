@@ -40,7 +40,7 @@ type Demo = {
 const DEMOS: Demo[] = [
     {
         name: "Rise",
-        line: "Section titles. The words rise into place, once, as the title comes on screen.",
+        line: "Section titles. The words rise into place as the title comes on screen.",
         kind: "once",
         // 4 words: 0.95 s, then 0.06 s more for each word after the first.
         play: 1.13,
@@ -65,7 +65,7 @@ const DEMOS: Demo[] = [
     },
     {
         name: "Morph",
-        line: "Short labels that change, like a Live Activity. Only the letters that change move.",
+        line: "Short labels that change. Only the letters that change move.",
         kind: "once",
         // The new letters: 0.15 s after the change, 0.5 s each, a little apart.
         play: 0.75,
@@ -74,7 +74,7 @@ const DEMOS: Demo[] = [
     },
     {
         name: "Roll",
-        line: "Numbers that change, like an odometer. The words between them fade.",
+        line: "Numbers that change, like an odometer.",
         kind: "once",
         // The words' fade.
         play: 0.25,
@@ -95,7 +95,7 @@ const DEMOS: Demo[] = [
     },
     {
         name: "Waiting bar",
-        line: "A wait with nothing to count yet. It slides from end to end and squashes at each.",
+        line: "A wait with nothing to count yet. It slides from end to end and squashes.",
         kind: "loop",
         // A pass there and back.
         play: 2.6,
@@ -221,8 +221,7 @@ export default function Motion() {
                 {DEMOS.map((demo) => <DemoCard key={demo.name} demo={demo} seen={seen} speed={speed} />)}
             </ul>
             <p>
-                The bigger ones live where they're used: the moving mesh, the waves and the squares at the top of
-                the <Link href="/">home page</Link>, and its Experience timeline.
+                Location-specific animations live where they're used, such as on the <Link href="/">home page</Link>.
             </p>
         </>
     );

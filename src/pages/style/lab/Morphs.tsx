@@ -13,11 +13,11 @@ const NAMES = ["Light", "Night", "Blush", "Burgundy", "Glacier", "Latte"];
 
 const TIMINGS: { text: string; timing: Partial<MorphTiming> }[] = [
     {
-        text: "Morph now: the old letters leave on the click, easing out, the new ones 0.15 s after, a light blur. Click either.",
+        text: "New Morph: current letters leave on the click, easing out, new letters start 0.15 s after. Click to see.",
         timing: {},
     },
     {
-        text: "The one before 1 Dec: the old letters eased in, the new ones waited 0.3 s, and both blurred twice as much.",
+        text: "Old Morph before 1 Dec: old letters eased in, new letters waited 0.3 s. Click to see.",
         timing: {out: 0.34, gap: 0.3, in: 0.6, blur: 4, outEase: "power2.in"},
     },
 ];

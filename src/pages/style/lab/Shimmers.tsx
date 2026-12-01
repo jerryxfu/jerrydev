@@ -15,10 +15,10 @@ export default function Shimmers() {
 
     return (
         <>
-            <Experiment text="The Shimmer now: a trail, 9em, with a wider core, speeding up from 0.2 to 1.8 times its average speed.">
+            <Experiment text="New Shimmer: a 9em trail with a wider core, speeding up from 0.2 to 1.8 times its average speed.">
                 {uploading()}
             </Experiment>
-            <Experiment text="The one before 1 Dec: an even band, 6em, from 0.4 to 1.6 times.">
+            <Experiment text="Old Shimmer before 1 Dec: a 6em even band, from 0.4 to 1.6 times.">
                 {uploading("lab_shimmer-before", 0.4)}
             </Experiment>
         </>
