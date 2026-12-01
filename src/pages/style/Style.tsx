@@ -20,7 +20,7 @@ import "./Style.scss";
 
 type Logo = { src: string; size: number; file: string; use: string };
 
-// The files the site already serves, biggest first. Each row shows its own file at its own size, up to PREVIEW_MAX.
+// The files the site already serves, biggest first.
 const LOGOS: Logo[] = [
     {src: original, size: 640, file: "jerryxf-logo-640.jpg", use: "The original"},
     {src: "/android-chrome512.png", size: 512, file: "jerryxf-logo-512.png", use: "Profile pictures"},
@@ -30,7 +30,6 @@ const LOGOS: Logo[] = [
     {src: "/favicon32.png", size: 32, file: "jerryxf-logo-32.png", use: "Tabs"},
     {src: "/favicon16.png", size: 16, file: "jerryxf-logo-16.png", use: "Small tabs"},
 ];
-const PREVIEW_MAX = 64;
 
 // The colour rows, lightest to deepest.
 const ROWS = [
@@ -154,10 +153,6 @@ export default function Style() {
                         <ul className="style_sizes">
                             {LOGOS.map((logo) => (
                                 <li key={logo.size}>
-                                    <span className="style_sizes-pic">
-                                        <img src={logo.src} alt="" width={Math.min(logo.size, PREVIEW_MAX)}
-                                             height={Math.min(logo.size, PREVIEW_MAX)} />
-                                    </span>
                                     <span className="style_sizes-text">
                                         <strong>{logo.size} × {logo.size}</strong>
                                         <span>{logo.use}</span>

@@ -68,6 +68,7 @@ export const menuGroups: NavItem[][] = [
         // },
     ],
     [
+        {type: "link", label: "Style 🎨", href: "/style"},
         {type: "link", label: "GitHub", href: "https://github.com/jerryxfu", external: true},
         {type: "link", label: "Curriculum Vitae", href: "https://cv.jerryxf.net/", external: true, words: "cv resume"},
     ],

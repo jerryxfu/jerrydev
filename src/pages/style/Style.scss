@@ -224,8 +224,8 @@
     }
 }
 
-// The logo: the picture big, and beside it the list of its sizes. Each row: the file at its own size up to 64px (so
-// the small ones show as they are), the size and its use, a bare download. Thin lines between rows, no boxes.
+// The logo: the picture big, and beside it the list of its sizes. Each row: the size and its use, a bare download.
+// Thin lines between rows, no boxes.
 .style_logo {
     display: grid;
     grid-template-columns: 18rem minmax(0, 1fr);
@@ -251,7 +251,7 @@
 
     li {
         display: grid;
-        grid-template-columns: 4rem minmax(0, 1fr) auto;
+        grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
         gap: 1.25rem;
         padding: 0.6rem 0;
@@ -266,12 +266,6 @@
             border-bottom: none;
         }
     }
-}
-
-.style_sizes-pic {
-    display: flex;
-    align-items: center;
-    height: 4rem;
 }
 
 // The size and its use side by side; one above the other on a phone.
