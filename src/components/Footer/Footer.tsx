@@ -31,6 +31,7 @@ export default function Footer() {
             category: "Links",
             content: [
                 {text: "Blog", url: "https://jerryxf.net/blog", decorator: <>📝</>},
+                {text: "Style", url: "/style", decorator: <>🎨</>},
                 {text: "Curriculum Vitae", url: "https://cv.jerryxf.net", decorator: <> <ExternalLink size={16} /></>},
             ]
         },

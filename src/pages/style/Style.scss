@@ -1,0 +1,669 @@
+// Style: laid out as the site's other tools (Firebreak, Time): the navbar, the title and its line, the text ladder.
+// The swatches keep their own colours in every theme; the rest follows the theme.
+// Frosted glass: soft glows of the palette behind the page, and each section on a pale, see-through pane. The glows are
+// already blurred, so the panes need no backdrop blur (Firefox runs hot with one) to look frosted. Square corners.
+
+.style {
+    --glow: 40%;
+
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+    min-height: 100dvh;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 1.5rem 4rem;
+
+    @media screen and (max-width: 768px) {
+        padding: 0 1rem 3rem;
+    }
+
+    // One glow per colour of the palette's soft row, from red at the top to brown at the bottom, side to side. They
+    // scroll with the page.
+    &::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        background:
+            radial-gradient(38rem 30rem at 10% 4%, color-mix(in srgb, #ea9794 var(--glow), transparent), transparent 70%),
+            radial-gradient(38rem 30rem at 88% 10%, color-mix(in srgb, #f0b68f var(--glow), transparent), transparent 70%),
+            radial-gradient(38rem 30rem at 30% 22%, color-mix(in srgb, #eee3a1 var(--glow), transparent), transparent 70%),
+            radial-gradient(38rem 30rem at 80% 34%, color-mix(in srgb, #a2d2ab var(--glow), transparent), transparent 70%),
+            radial-gradient(38rem 30rem at 14% 46%, color-mix(in srgb, #99d4d3 var(--glow), transparent), transparent 70%),
+            radial-gradient(38rem 30rem at 72% 57%, color-mix(in srgb, #abcdef var(--glow), transparent), transparent 70%),
+            radial-gradient(38rem 30rem at 24% 69%, color-mix(in srgb, #baaee3 var(--glow), transparent), transparent 70%),
+            radial-gradient(38rem 30rem at 86% 80%, color-mix(in srgb, #e6a9c5 var(--glow), transparent), transparent 70%),
+            radial-gradient(38rem 30rem at 40% 93%, color-mix(in srgb, #c09c84 var(--glow), transparent), transparent 70%);
+    }
+}
+
+[data-scheme="dark"] .style {
+    --glow: 12%;
+}
+
+// A pane of frosted glass: pale and see-through, a light edge on top, a soft shadow under.
+.style_glass {
+    padding: 2.25rem 2.5rem 2.5rem;
+    border: 1px solid color-mix(in srgb, var(--bg-lt) 85%, transparent);
+    border-radius: var(--r-2);
+    background: color-mix(in srgb, var(--bg-lt) 72%, transparent);
+    box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 70%, transparent), 0 16px 40px -16px rgb(30 40 60 / 0.14);
+
+    @media (max-width: 640px) {
+        padding: 1.25rem 1rem 1.5rem;
+    }
+}
+
+// The colours on a solid pane, so nothing behind them changes how they look.
+.style_glass--solid {
+    background: var(--bg-lt);
+}
+
+[data-scheme="dark"] .style_glass {
+    border-color: rgb(255 255 255 / 0.08);
+    background: color-mix(in srgb, var(--bg-lt) 65%, transparent);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 16px 40px -16px rgb(0 0 0 / 0.5);
+
+    &.style_glass--solid {
+        background: var(--bg-lt);
+    }
+}
+
+.style_container {
+    width: 100%;
+    max-width: 1160px;
+    display: flex;
+    flex-direction: column;
+    gap: 3rem;
+}
+
+// Bolder than the site's other tools (Jerry, 1 Dec, as Shortcut began it): big heavy titles and larger text, the
+// rest kept quiet.
+.style_header {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    padding: 1.5rem 0 0.5rem;
+
+    h1 {
+        margin: 0;
+        font-size: clamp(3rem, 10vw, 4.75rem);
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.035em;
+    }
+
+    p {
+        margin: 0;
+        color: var(--text-3);
+        font-size: var(--fs-lg);
+    }
+}
+
+// How I design: three short principles in a row, on the page's own ground; one under the other on a phone.
+.style_ideas {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.5rem 2.5rem;
+    margin: 0 0 1.5rem;
+    padding: 0;
+    list-style: none;
+
+    @media (max-width: 760px) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    li {
+        display: flex;
+        flex-direction: column;
+        gap: 0.4rem;
+        padding-top: 1rem;
+        border-top: 2px solid var(--text);
+    }
+
+    strong {
+        font-size: var(--fs-xl);
+        font-weight: 600;
+        letter-spacing: -0.01em;
+    }
+
+    p {
+        margin: 0;
+        color: var(--text-3);
+        font-size: var(--fs-base);
+        line-height: 1.6;
+    }
+}
+
+.style_section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+
+    h2 {
+        margin: 0;
+        font-size: clamp(2.25rem, 6vw, 2.75rem);
+        font-weight: 600;
+        line-height: 1.1;
+        letter-spacing: -0.02em;
+    }
+
+    h3 {
+        margin: 1.25rem 0 0;
+        font-size: var(--fs-base);
+        font-weight: 600;
+        color: var(--text-3);
+    }
+
+    p {
+        margin: 0;
+        max-width: 44rem;
+        color: var(--text-3);
+        font-size: var(--fs-md);
+    }
+}
+
+// A section's title with its link icon after the text.
+.style_title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+
+    // A jump to the section stops a little under the navbar.
+    h2 {
+        scroll-margin-top: 6rem;
+    }
+}
+
+// The link icon: bare, as the downloads; shown on the title's hover or its own focus, always on a touch screen.
+.style_anchor {
+    display: inline-flex;
+    padding: 0.3rem;
+    border: none;
+    border-radius: var(--r-3);
+    background: none;
+    color: var(--text-3);
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.15s, color 0.15s;
+
+    &:hover {
+        color: var(--text);
+    }
+
+    &:focus-visible {
+        opacity: 1;
+        outline: 2px solid var(--secondary);
+        outline-offset: 2px;
+    }
+
+    .style_title:hover & {
+        opacity: 1;
+    }
+
+    @media (hover: none) {
+        opacity: 1;
+    }
+}
+
+.style_section-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.75rem 1.5rem;
+
+    > div {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+    }
+}
+
+// The logo: the picture big, and beside it the list of its sizes. Each row: the file at its own size up to 64px (so
+// the small ones show as they are), the size and its use, a bare download. Thin lines between rows, no boxes.
+.style_logo {
+    display: grid;
+    grid-template-columns: 18rem minmax(0, 1fr);
+    gap: 3rem;
+    align-items: start;
+    margin-top: 0.5rem;
+
+    @media (max-width: 760px) {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 1.5rem;
+    }
+}
+
+.style_logo-big {
+    width: 100%;
+    height: auto;
+}
+
+.style_sizes {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: grid;
+        grid-template-columns: 4rem minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 1.25rem;
+        padding: 0.6rem 0;
+        border-bottom: 1px solid var(--border);
+
+        &:first-child {
+            padding-top: 0;
+        }
+
+        &:last-child {
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+    }
+}
+
+.style_sizes-pic {
+    display: flex;
+    align-items: center;
+    height: 4rem;
+}
+
+// The size and its use side by side; one above the other on a phone.
+.style_sizes-text {
+    display: grid;
+    grid-template-columns: 7rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0.1rem 1rem;
+
+    @media (max-width: 640px) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    strong {
+        font-size: var(--fs-base);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+
+    span {
+        color: var(--text-3);
+        font-size: var(--fs-base);
+    }
+}
+
+// A bare icon, as Expedite's copy buttons: no box, darker on hover.
+.style_get {
+    flex-shrink: 0;
+    display: inline-flex;
+    padding: 0.2rem;
+    border-radius: var(--r-3);
+    color: var(--text-3);
+    transition: color 0.15s;
+
+    &:hover {
+        color: var(--text);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--secondary);
+        outline-offset: 2px;
+    }
+}
+
+// The colours: a swatch is a button that copies its hex.
+.style_swatches {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    gap: 0.875rem;
+
+    @media (max-width: 760px) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+.style_swatch {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0.1rem;
+    min-height: 7.5rem;
+    padding: 0.6rem;
+    border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+    border-radius: var(--r-1);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: 2px solid var(--secondary);
+        outline-offset: 2px;
+    }
+}
+
+.style_swatch-name {
+    font-size: var(--fs-base);
+    font-weight: 700;
+}
+
+.style_swatch-hex {
+    font-family: var(--font-code);
+    font-size: var(--fs-xs);
+}
+
+// The type: a big sample, then its name, its use and a line.
+.style_faces {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.style_face {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr);
+    align-items: center;
+    gap: 1.25rem;
+    padding: 1.25rem 0;
+    border-top: 1px solid var(--border);
+
+    &:first-child {
+        border-top: none;
+    }
+
+    &:last-child {
+        padding-bottom: 0;
+    }
+
+    > div {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+    }
+
+    strong {
+        font-size: var(--fs-md);
+        font-weight: 600;
+    }
+
+    > div span {
+        color: var(--text-3);
+        font-size: var(--fs-smm);
+    }
+
+    p {
+        margin: 0.3rem 0 0;
+        color: var(--text-2);
+        font-size: var(--fs-md);
+    }
+}
+
+.style_face-sample {
+    font-size: 3rem;
+    line-height: 1;
+}
+
+// The licence: each term with its icon, big.
+.style_terms {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 1.25rem 2rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.9rem;
+    }
+
+    img {
+        flex-shrink: 0;
+    }
+
+    li > span {
+        display: flex;
+        flex-direction: column;
+        gap: 0.15rem;
+    }
+
+    strong {
+        font-size: var(--fs-md);
+        font-weight: 600;
+    }
+
+    span span {
+        color: var(--text-3);
+        font-size: var(--fs-smm);
+    }
+}
+
+// The icons are black: white in the dark themes.
+[data-scheme="dark"] .style_terms img {
+    filter: invert(1);
+}
+
+// Motion: a card per animation, its stage on a faint ground, then its name, its line and its Pause.
+.style_demos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+    gap: 2rem 1.75rem;
+    margin: 0.5rem 0 0.5rem;
+    padding: 0;
+    list-style: none;
+}
+
+// A small choice: a label, then buttons in a row, the chosen one filled (Motion's speed, the Lab's speed and theme).
+.style_pick {
+    flex-wrap: wrap;
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-top: 0.5rem;
+
+    span {
+        margin-right: 0.4rem;
+        color: var(--text-3);
+        font-size: var(--fs-smm);
+    }
+
+    button {
+        min-width: 3.25rem;
+        padding: 0.35rem 0.7rem;
+        border: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
+        border-radius: var(--r-3);
+        background: none;
+        color: var(--text-2);
+        font-family: inherit;
+        font-size: var(--fs-smm);
+        font-variant-numeric: tabular-nums;
+        cursor: pointer;
+        transition: background-color 0.15s, color 0.15s, border-color 0.15s;
+
+        &:hover {
+            border-color: color-mix(in srgb, var(--text) 40%, transparent);
+        }
+
+        // The Lab's pause: its icon before its word; filled while paused.
+        &.style_pick-pause {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            margin-right: 0.5rem;
+        }
+
+        &[aria-pressed="true"] {
+            border-color: var(--text);
+            background: var(--text);
+            color: var(--bg-lt);
+        }
+
+        &:focus-visible {
+            outline: 2px solid var(--secondary);
+            outline-offset: 2px;
+        }
+    }
+}
+
+.style_demo {
+    display: flex;
+    flex-direction: column;
+    gap: 0.9rem;
+}
+
+.style_stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 7.5rem;
+    padding: 0 1.5rem;
+    border-radius: var(--r-2);
+    background: color-mix(in srgb, var(--text) 4%, transparent);
+    overflow: hidden;
+}
+
+// Under .style_stage, so the section's own paragraph rule doesn't win.
+.style_stage .style_stage-title {
+    margin: 0;
+    max-width: none;
+    color: var(--text);
+    font-size: var(--fs-2xl);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    text-align: center;
+}
+
+// A demo's progress, as a video's bar: thin, along the stage's bottom, filling left to right. Its time and how often
+// it repeats come from Motion.tsx. Longhands: the build drops a shorthand whose name isn't in it.
+.style_progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: color-mix(in srgb, var(--text) 16%, transparent);
+    transform-origin: 0 50%;
+    animation-name: style-progress;
+    animation-duration: var(--progress-time);
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+}
+
+@keyframes style-progress {
+    from {
+        transform: scaleX(0);
+    }
+
+    to {
+        transform: scaleX(1);
+    }
+}
+
+// The block reveal's lines are as wide as their words: centred on the stage.
+.style_stage .block-reveal_line {
+    margin-inline: auto;
+}
+
+.style_stage-text {
+    font-size: var(--fs-xl);
+    font-weight: 600;
+}
+
+// Expedite's bar, at its own height, across most of the stage.
+.style_stage-bar {
+    width: 100%;
+}
+
+.style_demo-foot {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.style_demo-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+
+    strong {
+        font-size: var(--fs-md);
+        font-weight: 600;
+    }
+
+    span {
+        color: var(--text-3);
+        font-size: var(--fs-smm);
+    }
+}
+
+.style_demo-play {
+    flex-shrink: 0;
+    padding: 0.4rem 0.8rem;
+}
+
+// The Lab: each experiment on a stage like Motion's, with its line under it.
+.style_lab {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2rem 1.75rem;
+    margin: 0.5rem 0 0;
+    padding: 0;
+    list-style: none;
+
+    @media (max-width: 640px) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    li {
+        display: flex;
+        flex-direction: column;
+        gap: 0.3rem;
+    }
+
+    // Its line: plain text, between a title and a note.
+    li > p {
+        margin: 0.6rem 0 0;
+        max-width: none;
+        color: var(--text-2);
+        font-size: var(--fs-base);
+    }
+}
+
+.style_lab-stage {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 7.5rem;
+    padding: 1rem;
+    border-radius: var(--r-2);
+    background: color-mix(in srgb, var(--text) 4%, transparent);
+    color: var(--text);
+    font-size: var(--fs-xl);
+    font-weight: 600;
+    text-align: center;
+}
+
+// The Lab's ground, in the theme picked above it (or the page's): its own background and text, so a theme shows whole.
+.style_lab-ground {
+    margin-top: 0.25rem;
+    padding: 1.5rem;
+    border-radius: var(--r-2);
+    background: var(--bg);
+    color: var(--text);
+    transition: background-color 0.3s, color 0.3s;
+}
+
+.style_lab-empty {
+    margin: 0;
+    color: var(--text-3);
+    font-size: var(--fs-base);
+}

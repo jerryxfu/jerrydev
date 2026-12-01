@@ -1,0 +1,18 @@
+// Morphs.tsx: each stage is a button, the whole of it, so a click anywhere changes the names.
+.lab_morph {
+    align-self: stretch;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: 2px solid var(--secondary);
+        outline-offset: 2px;
+    }
+}

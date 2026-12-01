@@ -18,10 +18,12 @@ type Props = {
 };
 
 // The timing, in seconds, per line: the block wiping across, the words held inverted on it, the block sliding away, and
-// the gap before the next line starts. TechNexus's, played SPEED times faster: at its own pace a title came in a beat
-// late on a page you scroll through. The words' colour fade in BlockReveal.scss follows the same factor.
-const REVEAL = {wipe: 0.4, hold: 0.18, slide: 0.48, stagger: 0.18};
-const SPEED = 1.6;
+// the gap before the next line starts; the words' shake as they land; the accent marks' flashes, the step between the
+// two, and how far ahead of the words they start. TechNexus's own (its REVEAL, a fifth quicker since 14 Oct 2026),
+// played SPEED times faster: at TechNexus's first pace a title came in a beat late on a page you scroll through, and
+// this keeps the site's pace as it was (1.6 times that first one). The words' colour fade in BlockReveal.scss follows.
+const REVEAL = {wipe: 0.3, hold: 0.14, slide: 0.35, stagger: 0.14, shake: 0.22, marks: 0.26, markStep: 0.05, marksLead: 0.08};
+const SPEED = 1.2;
 
 // A heading that arrives line by line behind a block of ink, from TechNexus's landing page (website/src/pages/Home in
 // that repo): the block wipes across each line, the words show on it in the background's colour, knocked a few pixels
@@ -80,10 +82,11 @@ export default function BlockReveal({children, as: Tag = "h2", className, id, st
                             scaleX: 1, duration: REVEAL.wipe, ease: "expo.inOut",
                         }, at)
                         .call(() => line.classList.replace("is-hidden", "is-inverted"), [], shown)
-                        .to(words, {keyframes: {x: [10, -5, 3, 0], easeEach: "steps(1)"}, duration: 0.27, ease: "none"}, shown)
+                        .to(words, {keyframes: {x: [10, -5, 3, 0], easeEach: "steps(1)"}, duration: REVEAL.shake, ease: "none"}, shown)
                         .fromTo(marks, {opacity: 0}, {
-                            keyframes: {opacity: [1, 0, 1, 0], easeEach: "steps(1)"}, duration: 0.33, ease: "none", stagger: 0.065,
-                        }, shown - 0.1)
+                            keyframes: {opacity: [1, 0, 1, 0], easeEach: "steps(1)"}, duration: REVEAL.marks, ease: "none",
+                            stagger: REVEAL.markStep,
+                        }, shown - REVEAL.marksLead)
                         .set(block, {transformOrigin: "100% 50%"}, away)
                         .call(() => line.classList.replace("is-inverted", "is-settling"), [], away)
                         .to(block, {scaleX: 0, duration: REVEAL.slide, ease: "expo.inOut"}, away);

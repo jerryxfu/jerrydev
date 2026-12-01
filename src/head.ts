@@ -25,7 +25,7 @@ export type Head = {
 export type Page = Head & {
     letter?: string;         // its things, by their code: "e" makes /e/K7XQ4 this page (its route is in main.tsx)
     words?: string;          // the palette only: other words people type for it
-    sections?: Section[];    // the parts the bar and the palette link to (the home page's)
+    sections?: Section[];    // the parts the palette links to, the bar too for the home page's: "#id" there, "/path#id" elsewhere
     saved?: () => Saved[];   // what this browser keeps for it, listed in the palette: read each time it opens
 };
 

@@ -1,0 +1,10 @@
+// Shimmers.tsx: the Shimmer before 1 Dec, an even band. Only where the Shimmer runs: with reduced motion its text is
+// plain, and a background here would paint behind it.
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .shimmer.lab_shimmer-before {
+        --shimmer-band: 6em;
+
+        background-image: linear-gradient(to right, transparent, var(--shimmer-light), transparent),
+        linear-gradient(currentColor, currentColor);
+    }
+}

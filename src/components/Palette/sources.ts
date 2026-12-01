@@ -60,7 +60,7 @@ const topics = (): Item[] => PAGE_HEADS.filter((head) => head.path.startsWith("/
     action: {type: "go", href: head.path},
 }));
 
-// The sections a page lists: the home page's, whose anchors the bar links to the same way.
+// The sections a page lists: the home page's, whose anchors the bar links to the same way, and Style's (/style#colours).
 const sections = (): Item[] => PAGES.flatMap((page) => (page.sections ?? []).map((section): Item => ({
     id: `section:${section.anchor}`,
     kind: "section",

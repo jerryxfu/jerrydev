@@ -208,10 +208,19 @@ export default function Palette() {
 
     // A page of the site, or a home page anchor. From another page, an anchor loads the home page on it (as the bar's
     // links do); on the home page, the address changes and the page goes there (Projects opens a project's card).
+    // An anchor alone is the home page's ("#projects"); another page's comes with its path ("/style#colours").
     const go = (href: string, newTab: boolean) => {
         if (newTab) return void window.open(href.startsWith("#") ? `/${href}` : href, "_blank", "noopener");
-        if (href.startsWith("#")) {
+        const at = href.indexOf("#");
+        if (at > 0) {
+            const path = href.slice(0, at);
+            // Another page: it opens, and goes to the section itself (Style's does).
+            if (pathname !== path) return navigate(href);
+            href = href.slice(at);
+        } else if (href.startsWith("#")) {
             if (pathname !== "/") return window.location.assign(`/${href}`);
+        }
+        if (href.startsWith("#")) {
             // Once the dialog is gone, the page goes there itself and the address shows the anchor: the browser's own jump
             // didn't happen from behind the dialog, nor to the anchor already in the address. Projects hears it and opens
             // the card.

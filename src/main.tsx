@@ -22,6 +22,7 @@ const LazyShortcut = lazyPage(() => import("./pages/shortcut/Shortcut.tsx"));
 const LazyShortcutGo = lazyPage(() => import("./pages/shortcut/Go.tsx"));
 const LazyTime = lazyPage(() => import("./pages/time/Time.tsx"));
 const LazyFirebreak = lazyPage(() => import("./pages/firebreak/Firebreak.tsx"));
+const LazyStyle = lazyPage(() => import("./pages/style/Style.tsx"));
 const LazyBlog = lazyPage(() => import("./pages/BlogPage/BlogPage.tsx"));
 const LazyPost = lazyPage(() => import("./pages/BlogPage/PostPage.tsx"));
 const LazyTopic = lazyPage(() => import("./pages/BlogPage/TopicPage.tsx"));
@@ -165,6 +166,7 @@ root.render(
                     <Route path="/s"><Redirect to="/shortcut" replace /></Route>
                     <Route path="/time">{renderLazy(<LazyTime />)}</Route>
                     <Route path="/firebreak">{renderLazy(<LazyFirebreak />)}</Route>
+                    <Route path="/style">{renderLazy(<LazyStyle />)}</Route>
                     <Route path="/supericu">{renderLazy(<LazySuperIcu />)}</Route>
                     <Route path="/elements">{renderLazy(<LazyElementsPage />)}</Route>
                     <Route><NotFoundPage /></Route>

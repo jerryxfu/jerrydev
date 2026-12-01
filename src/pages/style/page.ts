@@ -1,0 +1,17 @@
+import type {Page} from "@/head.ts";
+
+export default {
+    path: "/style",
+    name: "Style",
+    description: "My colours, my logo and my type: a palette made around #abcdef, the logo in every size, and the faces I use.",
+    words: "palette colours colors hex logo brand guidelines fonts type abcdef",
+    // The palette's sections: each title's id (Title in Style.tsx), with the page's path.
+    sections: [
+        {label: "Logo", anchor: "/style#logo", line: "My logo, the moon, in every size, to download."},
+        {label: "Colours", anchor: "/style#colours", line: "My palette around #abcdef: soft, vivid and dark, and the neutrals."},
+        {label: "Type", anchor: "/style#type", line: "The faces I use, and what for."},
+        {label: "Motion", anchor: "/style#motion", line: "The site's animations, playing, with a speed to look closer."},
+        {label: "Lab", anchor: "/style#lab", line: "Things being tried, side by side."},
+        {label: "Licence", anchor: "/style#licence", line: "What you may do with what's here: CC BY-NC-SA 4.0."},
+    ],
+} satisfies Page;

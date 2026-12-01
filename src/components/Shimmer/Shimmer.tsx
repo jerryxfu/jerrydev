@@ -8,8 +8,8 @@ import "./Shimmer.scss";
 //     <Shimmer>Taking you to</Shimmer>                        a sweep of 1.2 s, then 0.4 s of rest
 //     <Shimmer sweep={2} pause={1}>Waiting for them</Shimmer>  slower, with a longer rest between two sweeps
 //
-// Its colour is its parent's. The band's width and colour can be set from a class: --shimmer-band (6em) and
-// --shimmer-light (the text's colour, most of the way to white).
+// Its colour is its parent's. The band, a trail, can be set from a class: --shimmer-band (9em) and --shimmer-light (the
+// text's colour, most of the way to white).
 //
 // Every shimmer runs on the wall clock: where the band is depends on the time of day alone, so two lines with the same
 // pace sweep together, whenever each appeared, on one page, in two tabs, or on two devices whose clocks agree (Jerry).
@@ -20,21 +20,28 @@ type Props = {
     children: ReactNode;
     sweep?: number;     // seconds the band takes to cross the text
     pause?: number;     // seconds of rest between two sweeps
+    start?: number;     // the speed-up: the band's speed as it enters, a share of its average (START_SPEED)
     className?: string;
 };
 
 // The band speeds up as it crosses (Jerry): it enters at this share of its average speed and leaves at 2 less this
-// (0.4: from 0.4 to 1.6 times). The curve in Shimmer.scss is made from the same number.
-const START_SPEED = 0.4;
+// (0.2: from 0.2 to 1.8 times; it was 0.4 until 1 Dec, picked in the style page's Lab). Its curve, a·t + (1 - a)·t², is
+// a cubic Bézier through (1/3, a/3) and (2/3, (1 + a)/3), given to Shimmer.scss as --shimmer-ease. A lower start is a
+// stronger speed-up.
+const START_SPEED = 0.2;
 
-export default function Shimmer({children, sweep = 1.2, pause = 0.4, className}: Props) {
+export default function Shimmer({children, sweep = 1.2, pause = 0.4, start = START_SPEED, className}: Props) {
     // The rest is made of distance, not of time: the band keeps going past the text's end, unseen, for as long as the
     // pause lasts. So the styles need the whole cycle's length, and how much further than the sweep the band goes. As
     // it speeds up, that's more than the pause's share of the time: `crossed` is how much of the whole way is done when
     // the sweep's time is up, on the curve a·t + (1 - a)·t².
     const time = sweep / (sweep + pause);
-    const crossed = START_SPEED * time + (1 - START_SPEED) * time * time;
-    const style = {"--shimmer-cycle": `${sweep + pause}s`, "--shimmer-rest": 1 / crossed - 1} as CSSProperties;
+    const crossed = start * time + (1 - start) * time * time;
+    const style = {
+        "--shimmer-cycle": `${sweep + pause}s`,
+        "--shimmer-rest": 1 / crossed - 1,
+        "--shimmer-ease": `cubic-bezier(0.3333, ${(start / 3).toFixed(4)}, 0.6667, ${((1 + start) / 3).toFixed(4)})`,
+    } as CSSProperties;
 
     // The clock: the animation is put where the wall clock says it is in its cycle. Before the first paint and when
     // the pace changes; and again whenever the browser starts the animation or a cycle ends, which brings back a line

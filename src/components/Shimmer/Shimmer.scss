@@ -1,12 +1,14 @@
 // Shimmer.tsx. The text is painted by its background, clipped to the letters: its own colour all over, and above it a
-// band of a lighter one, which moves. No mask and no blend mode (Firefox), and only the text's own box is repainted.
+// band of a lighter one, which moves. The band is a trail (Jerry, 1 Dec, picked in the style page's Lab): bright and
+// sharp at its front, the right end, fading out behind it to the left. No mask and no blend mode (Firefox), and only the text's own box is repainted.
 // With reduced motion or forced colours, none of this applies: the text is plain text.
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
     .shimmer {
-        --shimmer-band: 6em;
+        --shimmer-band: 9em;
         --shimmer-light: color-mix(in srgb, currentColor 20%, white);
 
-        background-image: linear-gradient(to right, transparent, var(--shimmer-light), transparent),
+        background-image: linear-gradient(to right, transparent,
+            color-mix(in srgb, var(--shimmer-light) 35%, transparent) 55%, var(--shimmer-light) 90%, transparent),
         linear-gradient(currentColor, currentColor);
         background-size: var(--shimmer-band) 100%, 100% 100%;
         background-repeat: no-repeat;
@@ -18,9 +20,8 @@
         // Longhands: the build drops a shorthand whose name comes from elsewhere.
         animation-name: shimmer-sweep;
         animation-duration: var(--shimmer-cycle);
-        // Speeding up all the way: the curve a·t + (1 - a)·t² with a = 0.4 (START_SPEED in Shimmer.tsx), which as a
-        // cubic Bézier is exactly (1/3, a/3) and (2/3, (1 + a)/3).
-        animation-timing-function: cubic-bezier(0.3333, 0.1333, 0.6667, 0.4667);
+        // Speeding up all the way: the curve a·t + (1 - a)·t², made in Shimmer.tsx from its start (START_SPEED, 0.2).
+        animation-timing-function: var(--shimmer-ease);
         animation-iteration-count: infinite;
     }
 }

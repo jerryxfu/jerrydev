@@ -18,8 +18,18 @@ gsap.registerPlugin(ScrollTrigger);
 //     <Morph text="24 projects since 2021" reveal /> the first text also blurs in once it scrolls into view
 
 // In seconds: the old letters going, and the step between one and the next; how long after they start going the new
-// ones start coming; the new letters coming. And how far both travel, as a share of a letter's height.
-const MORPH = {out: 0.34, outStagger: 0.012, gap: 0.3, in: 0.6, inStagger: 0.016, travel: 25};
+// ones start coming; the new letters coming. And how far both travel, as a share of a letter's height; how blurred
+// they are at the far end, in pixels (2: it was 4 until 1 Dec, "a bit less blurry", Jerry); and the two eases. The old letters start moving on the change, easing out, and the new ones follow a beat after (Jerry, 1 Dec,
+// picked in the style page's Lab: before, the old ones eased in, barely moving at first, and the new ones waited 0.3 s,
+// so a toggled name changed a beat after the click). Another timing can be given (`timing`, any of these).
+export type MorphTiming = {
+    out: number; outStagger: number; gap: number; in: number; inStagger: number; travel: number; blur: number;
+    outEase: string; inEase: string;
+};
+export const MORPH: MorphTiming = {
+    out: 0.28, outStagger: 0.012, gap: 0.15, in: 0.5, inStagger: 0.016, travel: 25, blur: 2,
+    outEase: "power2.out", inEase: "power3.out",
+};
 
 // Letters are graphemes (utils.ts): a variation selector alone in its span would leave 🛰️ drawn as a plain glyph.
 
@@ -37,7 +47,7 @@ function place(el: HTMLElement, text: string) {
     el.replaceChildren(...graphemes(text).map(letter));
 }
 
-function morph(el: HTMLElement, to: string) {
+function morph(el: HTMLElement, to: string, t: MorphTiming) {
     const next = graphemes(to);
     // Letters still leaving from the change before are on their way out, not part of the text.
     const shown = Array.from(el.querySelectorAll<HTMLElement>(":scope > .morph_char:not(.is-leaving)"));
@@ -66,8 +76,8 @@ function morph(el: HTMLElement, to: string) {
             gsap.set(char, {position: "absolute", left: spots[i]!.left - origin.left, top: spots[i]!.top - origin.top});
         });
         gsap.to(leaving, {
-            opacity: 0, yPercent: MORPH.travel, filter: "blur(4px)", duration: MORPH.out, ease: "power2.in",
-            stagger: MORPH.outStagger, onComplete: () => leaving.forEach((char) => char.remove()),
+            opacity: 0, yPercent: t.travel, filter: `blur(${t.blur}px)`, duration: t.out, ease: t.outEase,
+            stagger: t.outStagger, onComplete: () => leaving.forEach((char) => char.remove()),
         });
     }
 
@@ -77,9 +87,9 @@ function morph(el: HTMLElement, to: string) {
         return char;
     });
     // The first time, every letter comes in from a little higher, and quicker.
-    gsap.fromTo(arriving, {opacity: 0, yPercent: swap ? -MORPH.travel : -40, filter: "blur(4px)"}, {
-        opacity: 1, yPercent: 0, filter: "blur(0px)", duration: swap ? MORPH.in : 0.45, ease: "power3.out",
-        stagger: swap ? MORPH.inStagger : 0.015, delay: swap ? MORPH.gap : 0, clearProps: "filter,transform",
+    gsap.fromTo(arriving, {opacity: 0, yPercent: swap ? -t.travel : -40, filter: `blur(${t.blur}px)`}, {
+        opacity: 1, yPercent: 0, filter: "blur(0px)", duration: swap ? t.in : 0.45, ease: t.inEase,
+        stagger: swap ? t.inStagger : 0.015, delay: swap ? t.gap : 0, clearProps: "filter,transform",
     });
 }
 
@@ -89,9 +99,16 @@ type Props = {
     className?: string;
     // Blur the first text in when it scrolls into view, instead of having it there from the start.
     reveal?: boolean;
+    // Another timing than MORPH's, any part of it.
+    timing?: Partial<MorphTiming>;
 };
 
-export default function Morph({text, as: Tag = "span", className, reveal = false}: Props) {
+export default function Morph({text, as: Tag = "span", className, reveal = false, timing}: Props) {
+    // The timing as it is now, for the changes the effects below start: kept up to date first, before them.
+    const t = useRef(MORPH);
+    useLayoutEffect(() => {
+        t.current = {...MORPH, ...timing};
+    });
     const letters = useRef<HTMLSpanElement>(null);
     // Whether the first text is in. Until it is, a new text only replaces what will arrive.
     const placed = useRef(false);
@@ -113,7 +130,7 @@ export default function Morph({text, as: Tag = "span", className, reveal = false
             once: true,
             onEnter: () => {
                 el.style.visibility = "";
-                morph(el, pending.current);
+                morph(el, pending.current, t.current);
                 placed.current = true;
             },
         });
@@ -123,7 +140,7 @@ export default function Morph({text, as: Tag = "span", className, reveal = false
     useLayoutEffect(() => {
         pending.current = text;
         const el = letters.current;
-        if (el && placed.current) morph(el, text);
+        if (el && placed.current) morph(el, text, t.current);
     }, [text]);
 
     return (
