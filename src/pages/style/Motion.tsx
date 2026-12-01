@@ -12,11 +12,12 @@ import Shimmer from "@/components/Shimmer/Shimmer.tsx";
 import "@/pages/ExpeditePage/views/P2PProgress.scss";
 
 // The site's own animations, each the real component, so a demo can't drift from what the site does. They all play
-// at once, each on a loop of its own (a demo that plays once plays again every `every` seconds, or steps to its next
-// text; one that loops just runs), with a button each to pause it (Jerry: on by default, the turn-taking looked odd).
+// at once, each on a loop of its own (a demo that plays once plays again after a wait, or steps to its next text; one
+// that loops just runs), with a button each to pause it (Jerry: on by default, the turn-taking looked odd).
 // A speed for all of them, to look closer: GSAP's whole clock (the section titles and the navbar slow with it, only
 // while one is chosen here, and back to 1 when the page is left), the CSS animations in the demos by their playback
-// rate (the bars' too), the Shimmer by its own pace.
+// rate (the bars' too), the Shimmer by its own pace. Only the animations slow: the waits between them stay as they are
+// at 1× (Jerry, 1 Dec).
 // Only while the section is on screen and the tab is seen, as what moves on its own on the home page. With reduced
 // motion the components show their changes at once, as everywhere on the site.
 
@@ -26,9 +27,12 @@ const ROLLS = ["9 files", "12 files", "128 files"];
 type Demo = {
     name: string;
     line: string;
-    // "once": plays again every `every` seconds. "loop": runs while it's on, a cycle every `every` seconds.
+    // "once": plays, waits, plays again. "loop": runs while it's on.
     kind: "once" | "loop";
-    every: number;
+    // In seconds at 1×: how long it plays (read from the component's own timing), then how long it waits before the
+    // next. The speed stretches the first only.
+    play: number;
+    wait: number;
     // What the stage shows: `turn` is how many times it has played, `on` whether it runs, `speed` the chosen pace.
     stage: (turn: number, on: boolean, speed: number) => ReactNode;
 };
@@ -38,7 +42,9 @@ const DEMOS: Demo[] = [
         name: "Rise",
         line: "Section titles. The words rise into place, once, as the title comes on screen.",
         kind: "once",
-        every: 1.9,
+        // 4 words: 0.95 s, then 0.06 s more for each word after the first.
+        play: 1.13,
+        wait: 0.77,
         // A new Rise each time, keyed by the press: it plays as it mounts, since it's already on screen.
         stage: (turn) => turn === 0
             ? <p className="style_stage-title">Words rise into place</p>
@@ -48,7 +54,10 @@ const DEMOS: Demo[] = [
         name: "Block reveal",
         line: "Big headlines. A block of ink wipes across, the words glitch into place, and it slides away.",
         kind: "once",
-        every: 1.8,
+        // One line: its wipe, hold and slide, 0.79 s, played 1.2 times faster. Its wait makes Rise's 1.9 s at 1×, so
+        // the two play again together there.
+        play: 0.66,
+        wait: 1.24,
         // As Rise: a new one each time, which plays as it mounts.
         stage: (turn) => turn === 0
             ? <p className="style_stage-title">Ink, then words</p>
@@ -58,31 +67,39 @@ const DEMOS: Demo[] = [
         name: "Morph",
         line: "Short labels that change, like a Live Activity. Only the letters that change move.",
         kind: "once",
-        every: 2.4,
+        // The new letters: 0.15 s after the change, 0.5 s each, a little apart.
+        play: 0.75,
+        wait: 1.65,
         stage: (turn) => <Morph className="style_stage-text" text={MORPHS[turn % MORPHS.length] ?? ""} />,
     },
     {
         name: "Roll",
         line: "Numbers that change, like an odometer. The words between them fade.",
         kind: "once",
-        every: 2.4,
+        // The words' fade.
+        play: 0.25,
+        wait: 2.15,
         stage: (turn) => <Roll className="style_stage-text" text={ROLLS[turn % ROLLS.length] ?? ""} />,
     },
     {
         name: "Shimmer",
         line: "A line that says something is under way. A light band sweeps across it.",
         kind: "loop",
-        every: 1.6,
+        // Its sweep, then its rest.
+        play: 1.2,
+        wait: 0.4,
         // Its pace by its own props: it keeps its place on the wall clock, which a slowed animation would lose.
         stage: (_, on, speed) => <span className="style_stage-text">
-            {on ? <Shimmer sweep={1.2 / speed} pause={0.4 / speed}>Uploading your file...</Shimmer> : "Uploading your file..."}
+            {on ? <Shimmer sweep={1.2 / speed} pause={0.4}>Uploading your file...</Shimmer> : "Uploading your file..."}
         </span>,
     },
     {
         name: "Waiting bar",
         line: "A wait with nothing to count yet. It slides from end to end and squashes at each.",
         kind: "loop",
-        every: 2.6,
+        // A pass there and back.
+        play: 2.6,
+        wait: 0,
         // Expedite's own bar: its classes and its stylesheet.
         stage: (_, on) => (
             <div className="expedite_p2p-progress style_stage-bar">
@@ -113,20 +130,23 @@ function DemoCard({demo, seen, speed}: { demo: Demo; seen: boolean; speed: numbe
     // Paused: everything moving on the stage stops where it is, the bar too; and goes on from there.
     useFreeze(stage, !on, seen);
 
-    // The bar along the stage's bottom, as a video's: it fills over one `every`, paced by the speed as the demos' other
-    // CSS animations are, so a new speed goes on from where it is. For a demo that plays once it's the clock: a new bar
-    // each play, and its end plays the next. A loop's fills over each cycle. The Shimmer's follows the wall clock, as
-    // the Shimmer does: a new speed puts both where the clock has them.
+    // The bar along the stage's bottom, as a video's: it fills over one play and its wait, paced by the speed as the
+    // demos' other CSS animations are, so a new speed goes on from where it is. As the speed would stretch the wait
+    // too, the wait is shrunk by it first: `play + wait × speed` at the speed is the play stretched and the wait as it
+    // is. For a demo that plays once it's the clock: a new bar each play, and its end plays the next. A loop's fills
+    // over each cycle. The Shimmer's follows the wall clock, as the Shimmer does: a new speed puts both where the clock
+    // has them.
     const shimmer = demo.name === "Shimmer";
+    const cycle = demo.play / speed + demo.wait;
     const barStyle = {
-        "--progress-time": `${demo.every}s`,
+        "--progress-time": `${demo.play + demo.wait * speed}s`,
         animationIterationCount: demo.kind === "loop" ? "infinite" : 1,
     } as CSSProperties;
     const onWallClock = (bar: HTMLSpanElement | null) => {
         const animation = bar?.getAnimations()[0];
         if (!animation || !shimmer) return;
         animation.playbackRate = speed;
-        animation.currentTime = Date.now() % (demo.every / speed * 1000) * speed;
+        animation.currentTime = Date.now() % (cycle * 1000) * speed;
     };
 
     return (

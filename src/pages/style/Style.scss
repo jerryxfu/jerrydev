@@ -667,3 +667,196 @@
     color: var(--text-3);
     font-size: var(--fs-base);
 }
+
+// Themes: a tile per theme, in its own colours (data-theme on the tile's ground), the picked one ringed in the page's
+// text; then the picked theme on a panel of its own ground, a row per group of colours.
+.style_theme-tiles {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.875rem;
+    margin-top: 0.5rem;
+
+    @media (max-width: 760px) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.625rem;
+    }
+}
+
+.style_theme-tile {
+    padding: 0;
+    border: none;
+    border-radius: var(--r-2);
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
+    outline: 2px solid transparent;
+    outline-offset: 3px;
+    transition: outline-color 0.15s;
+
+    &:hover {
+        outline-color: color-mix(in srgb, var(--text) 25%, transparent);
+    }
+
+    &[aria-pressed="true"] {
+        outline-color: var(--text);
+    }
+
+    &:focus-visible {
+        outline-color: var(--secondary);
+    }
+}
+
+.style_theme-tile-ground {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.25rem;
+    padding: 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--r-2);
+    background: var(--bg);
+    color: var(--text);
+    text-align: left;
+
+    @media (max-width: 760px) {
+        padding: 0.5rem;
+    }
+}
+
+// On a phone the icon goes above the name, or Burgundy doesn't fit a third of the row.
+.style_theme-tile-name {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: var(--fs-base);
+    font-weight: 600;
+
+    @media (max-width: 760px) {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.3rem;
+        font-size: var(--fs-smm);
+    }
+}
+
+.style_theme-dots {
+    display: flex;
+    gap: 0.3rem;
+
+    span {
+        width: 0.9rem;
+        height: 0.9rem;
+        border-radius: 50%;
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent);
+    }
+}
+
+.style_theme {
+    margin-top: 1rem;
+    padding: 0.5rem 1.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--r-2);
+    background: var(--bg);
+    color: var(--text);
+    transition: background-color 0.3s, color 0.3s;
+
+    @media (max-width: 640px) {
+        padding: 0.25rem 1rem;
+    }
+}
+
+// A group: its name and line on the left, its colours on the right; one above the other on a phone.
+.style_theme-group {
+    display: grid;
+    grid-template-columns: 13rem minmax(0, 1fr);
+    gap: 0.6rem 2rem;
+    padding: 0.8rem 0;
+    border-top: 1px solid var(--border);
+
+    &:first-child {
+        border-top: none;
+    }
+
+    @media (max-width: 760px) {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.style_theme-group-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+
+    strong {
+        font-size: var(--fs-md);
+        font-weight: 600;
+    }
+
+    span {
+        color: var(--text-4);
+        font-size: var(--fs-smm);
+    }
+}
+
+.style_tones {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+    gap: 1rem 0.875rem;
+
+    @media (max-width: 640px) {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.875rem 0.625rem;
+    }
+}
+
+// A colour: its chip, then its name and its hex, a button that copies the hex.
+.style_tone {
+    display: flex;
+    flex-direction: column;
+    gap: 0.1rem;
+    padding: 0;
+    border: none;
+    border-radius: var(--r-1);
+    background: none;
+    color: var(--text);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: 2px solid var(--secondary);
+        outline-offset: 3px;
+    }
+}
+
+.style_tone-chip {
+    height: 3.25rem;
+    margin-bottom: 0.35rem;
+    border-radius: var(--r-1);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+// The text colours as text, on the theme's ground.
+.style_tone-chip--text {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: var(--fs-xl);
+    font-weight: 600;
+}
+
+.style_tone-name {
+    font-size: var(--fs-smm);
+    font-weight: 600;
+
+    @media (max-width: 640px) {
+        font-size: var(--fs-xs);
+    }
+}
+
+.style_tone-hex {
+    min-height: 1.2em;
+    color: var(--text-4);
+    font-family: var(--font-code);
+    font-size: var(--fs-xs);
+}

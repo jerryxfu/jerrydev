@@ -7,6 +7,7 @@ import {copyText} from "@/utils.ts";
 import original from "@/assets/favicon.jpeg";
 import {asCss, COLOURS, inkFor, NEUTRALS} from "./palette.ts";
 import Motion from "./Motion.tsx";
+import Themes from "./Themes.tsx";
 import Lab from "./lab/Lab.tsx";
 import "@fontsource-variable/jetbrains-mono/index.css";
 import "./Style.scss";
@@ -192,6 +193,12 @@ export default function Style() {
                                     onCopy={() => copy(n.name, n.hex)} />
                         ))}
                     </div>
+                </section>
+
+                <section className="style_section style_glass">
+                    <Title id="themes" copied={copied === "#themes"} onCopy={() => copy("#themes", linkTo("themes"))}>Themes</Title>
+                    <p>The site's six themes, each in its own colours. Pick one to see all of them. Click a colour to copy it.</p>
+                    <Themes copied={copied} onCopy={copy} />
                 </section>
 
                 <section className="style_section style_glass">
