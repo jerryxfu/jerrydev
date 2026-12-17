@@ -26,6 +26,7 @@ uses up a view.
 ```
 ExpeditePage/
   Expedite.tsx          orchestrator: view state, all fetch calls, engine wiring
+  page.ts               the page's head and palette words, its letter (/e) and dropPath
   types.ts              DropMeta, DropSettings, P2P status/snapshot shapes
   utils.ts              formatting helpers, saveBlob, downloadLinks
   uploadEngine.ts       R2 upload: single PUT or multipart, with progress (putToR2, shared with live rooms)
@@ -35,6 +36,7 @@ ExpeditePage/
   sha256.ts             SHA-256 in sha256.worker.ts: the sender's at upload, checked against the receiver's saved copy
   pdfPage.ts            a PDF's first page, by pdf.js (loaded on the first PDF shown)
   useFileDrag.ts        files dragged over an element (the root refuses them, so no file opens in place of the page)
+  paste.ts              the clipboard read for the Paste links and live rooms' Paste button
   highlight.ts          Shiki on demand, file extensions, Auto's language guess, line-by-line colouring
   p2p/
     peer.ts             shared WebRTC plumbing, rate meter, protocol constants
@@ -54,9 +56,10 @@ ExpeditePage/
     FileZone            the files to send: a zone, then their stack
     FileStack           several files, a row each
     ZipStack            a received zip's files, each one shown or saved on its own
-    Disclosure          folded section (P2P's technical side), open state remembered
+    Disclosure          folded section (P2P's technical side, the terminal's commands), open state remembered
+    PasteLink           the Paste caption under the tiles, the text box and the file zone
     CopyField           read-only field with a copy button: a drop's link, or a curl command
-    P2PSendView         a direct transfer under way: session code, countdown
+    P2PSendView         a direct transfer under way: its code, link and progress
     P2PReceiveView      offer preview, support gate
     UploadProgress      multipart part grid
     P2PProgress         phase ladder + transfer stats
@@ -294,19 +297,8 @@ is srflx ↔ srflx, which is both peers' *own* public IP, and that needs router 
 
 ### The signature
 
-From a real failing run (Mac Firefox -> Windows Chrome, same /24):
-
-```
-remote (Firefox):  a=candidate:0 1 UDP ... cf6f2b90-…-8e04e5df63e2.local 56985 typ host
-                   a=candidate:2 1 TCP ... cf6f2b90-…-8e04e5df63e2.local 9     typ host tcptype active
-                   a=candidate:1 1 UDP ... 174.89.164.103                56985 typ srflx
-local  (Chrome):   candidate:3281275733 1 udp ... d72e1d10-…-dbce425c5ca6.local 61010 typ host
-
-oniceconnectionstatechange  "checking" -> "disconnected"
-onconnectionstatechange     "connecting" -> "failed"
-```
-
-Both sides published `.local`, neither resolved the other's, one unusable pair, dead.
+Both sides' host candidates are `.local` names (`… cf6f2b90-….local 56985 typ host`), and ICE goes `checking -> disconnected -> failed`: neither
+resolved the other's name, and the one pair left can't work.
 
 **The proof it's mDNS and nothing else:** setting Firefox's
 `media.peerconnection.ice.obfuscate_host_addresses` to `false` made the same pair connect immediately as `host ↔ prflx (direct)` at 9.5 MB/s. Firefox published

@@ -1,10 +1,31 @@
-// Shimmers.tsx: the Shimmer before 1 Dec, an even band. Only where the Shimmer runs: with reduced motion its text is
-// plain, and a background here would paint behind it.
+// Shimmers.tsx: the Shimmer before 17 Dec, a trail: the text at its full colour, and a 9em band of it taken most of the
+// way to white, bright and sharp at its front, fading out behind. Only where the Shimmer runs: with reduced motion its
+// text is plain, and a background here would paint behind it.
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
     .shimmer.lab_shimmer-before {
-        --shimmer-band: 6em;
+        --shimmer-band: 9em;
+        --shimmer-light: color-mix(in srgb, currentColor 20%, white);
 
-        background-image: linear-gradient(to right, transparent, var(--shimmer-light), transparent),
+        background-image: linear-gradient(to right, transparent,
+            color-mix(in srgb, var(--shimmer-light) 35%, transparent) 55%, var(--shimmer-light) 87%, var(--shimmer-light) 91%, transparent),
         linear-gradient(currentColor, currentColor);
+    }
+}
+
+// Full colour (17 Dec, to try): the text at rest keeps its own colour, and the band, otherwise as now (5em, full over
+// its middle third), is the text taken 65% of the way toward the page's own end: white on a light theme, black on a
+// dark one, where the text is near white. Set on what carries the scheme, so the Lab's own theme wins.
+[data-scheme="light"] {
+    --lab-shimmer-toward: white;
+}
+
+[data-scheme="dark"] {
+    --lab-shimmer-toward: black;
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+    .shimmer.lab_shimmer-full {
+        --shimmer-rest-colour: currentColor;
+        --shimmer-light: color-mix(in srgb, currentColor 35%, var(--lab-shimmer-toward, white));
     }
 }

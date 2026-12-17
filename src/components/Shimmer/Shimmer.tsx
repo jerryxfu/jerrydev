@@ -1,20 +1,20 @@
 import {type CSSProperties, type ReactNode, useCallback, useLayoutEffect, useRef} from "react";
 import "./Shimmer.scss";
 
-// Text that says something is under way: it keeps its own colour, and a lighter band sweeps across it, left to right,
-// again and again (as the grey "Thinking" of a chat that's working). For a short line that waits on something. The
+// Text that says something is under way: it rests a little dimmed, and a band of light sweeps across it, left to
+// right, again and again (as the grey "Thinking" of a chat that's working). For a short line that waits on something. The
 // text is plain text for a screen reader, and stays still with reduced motion. Usage:
 //
-//     <Shimmer>Taking you to</Shimmer>                        a sweep of 1.2 s, then 0.4 s of rest
+//     <Shimmer>Taking you to</Shimmer>                        a sweep of 1.5 s, then 0.4 s of rest
 //     <Shimmer sweep={2} pause={1}>Waiting for them</Shimmer>  slower, with a longer rest between two sweeps
 //
-// Its colour is its parent's. The band, a trail, can be set from a class: --shimmer-band (9em) and --shimmer-light (the
-// text's colour, most of the way to white).
+// Its colour is its parent's. From a class: --shimmer-band (5em), --shimmer-light (the band: the text's colour, most of
+// the way to white) and --shimmer-rest-colour (the text at rest: 80% of its colour).
 //
 // Every shimmer runs on the wall clock: where the band is depends on the time of day alone, so two lines with the same
 // pace sweep together, whenever each appeared, on one page, in two tabs, or on two devices whose clocks agree (Jerry).
 // A line that appears joins the clock where it is, mid-sweep or at rest. Two with different paces meet again whenever
-// their cycles do (1.6 s and 2.4 s: every 4.8 s).
+// their cycles do (1.9 s and 2.7 s: every 51.3 s).
 
 type Props = {
     children: ReactNode;
@@ -30,7 +30,11 @@ type Props = {
 // stronger speed-up.
 const START_SPEED = 0.2;
 
-export default function Shimmer({children, sweep = 1.2, pause = 0.4, start = START_SPEED, className}: Props) {
+// The pace when none is given, in seconds (Jerry, 17 Dec; the sweep was 1.2 s before). Read by the style page's demo.
+export const SWEEP = 1.5;
+export const PAUSE = 0.4;
+
+export default function Shimmer({children, sweep = SWEEP, pause = PAUSE, start = START_SPEED, className}: Props) {
     // The rest is made of distance, not of time: the band keeps going past the text's end, unseen, for as long as the
     // pause lasts. So the styles need the whole cycle's length, and how much further than the sweep the band goes. As
     // it speeds up, that's more than the pause's share of the time: `crossed` is how much of the whole way is done when

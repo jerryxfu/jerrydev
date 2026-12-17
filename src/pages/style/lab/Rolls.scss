@@ -1,0 +1,31 @@
+// Rolls.tsx: each stage is a button, the whole of it, so a click anywhere changes the counts (as Morphs.scss).
+.lab_roll {
+    align-self: stretch;
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:focus-visible {
+        outline: 2px solid var(--secondary);
+        outline-offset: 2px;
+    }
+}
+
+// The roll before 17 Dec: quicker, on a curve that does most of its travel at once. Longhands, as in Roll.scss.
+.lab_roll-before {
+    .roll_fade {
+        animation-duration: 0.25s;
+    }
+
+    .roll_new,
+    .roll_old {
+        animation-duration: 0.22s;
+        animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+}

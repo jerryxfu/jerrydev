@@ -1,6 +1,9 @@
 // Roll.tsx. The words fade; a number's changed digits roll in their window, the old ones leaving as the new arrive.
+// Since 17 Dec a little calmer (Jerry: "extremely snappy", picked in the style page's Lab): the digits take 0.45 s on a
+// quartic's ease-out, which spreads their travel so the roll shows (they took 0.22 s, most of the way in the first
+// 50 ms), and the words fade in 0.35 s (0.25 s before).
 .roll_fade {
-    animation: roll-fade 0.25s ease-out;
+    animation: roll-fade 0.35s ease-out;
 }
 
 .roll_figure {
@@ -14,13 +17,13 @@
     vertical-align: bottom;
 }
 
-// Longhands, not the shorthand: without a name, the build's minifier rewrites `animation: 0.22s ... both` as
+// Longhands, not the shorthand: without a name, the build's minifier rewrites `animation: 0.45s ... both` as
 // `animation: none`, and the rolls below then last 0s (the old digits stayed on top of the new ones).
 .roll_new,
 .roll_old {
     display: inline-block;
-    animation-duration: 0.22s;
-    animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation-duration: 0.45s;
+    animation-timing-function: cubic-bezier(0.25, 1, 0.5, 1);
     animation-fill-mode: both;
 }
 

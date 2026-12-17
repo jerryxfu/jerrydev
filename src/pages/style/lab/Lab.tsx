@@ -1,6 +1,7 @@
 import LabFrame from "./LabFrame.tsx";
 import Shimmers from "./Shimmers.tsx";
 import Morphs from "./Morphs.tsx";
+import Rolls from "./Rolls.tsx";
 
 // The Lab's experiments. To try something: write it as a component in this folder, with its styles in a .scss beside
 // it, then drop it in below. Take it out when it's settled. For example:
@@ -29,6 +30,7 @@ export default function Lab() {
         <LabFrame>
             <Shimmers />
             <Morphs />
+            <Rolls />
         </LabFrame>
     );
 }

@@ -8,7 +8,7 @@ import Rise from "@/components/SectionTitle/Rise.tsx";
 import BlockReveal from "@/components/SectionTitle/BlockReveal.tsx";
 import Morph from "@/components/Morph/Morph.tsx";
 import Roll from "@/components/Roll/Roll.tsx";
-import Shimmer from "@/components/Shimmer/Shimmer.tsx";
+import Shimmer, {PAUSE, SWEEP} from "@/components/Shimmer/Shimmer.tsx";
 import "@/pages/ExpeditePage/views/P2PProgress.scss";
 
 // The site's own animations, each the real component, so a demo can't drift from what the site does. They all play
@@ -76,9 +76,9 @@ const DEMOS: Demo[] = [
         name: "Roll",
         line: "Numbers that change, like an odometer.",
         kind: "once",
-        // The words' fade.
-        play: 0.25,
-        wait: 2.15,
+        // The digits' roll, its longest part (Roll.scss).
+        play: 0.45,
+        wait: 1.95,
         stage: (turn) => <Roll className="style_stage-text" text={ROLLS[turn % ROLLS.length] ?? ""} />,
     },
     {
@@ -86,11 +86,11 @@ const DEMOS: Demo[] = [
         line: "A line that says something is under way. A light band sweeps across it.",
         kind: "loop",
         // Its sweep, then its rest.
-        play: 1.2,
-        wait: 0.4,
+        play: SWEEP,
+        wait: PAUSE,
         // Its pace by its own props: it keeps its place on the wall clock, which a slowed animation would lose.
         stage: (_, on, speed) => <span className="style_stage-text">
-            {on ? <Shimmer sweep={1.2 / speed} pause={0.4}>Uploading your file...</Shimmer> : "Uploading your file..."}
+            {on ? <Shimmer sweep={SWEEP / speed} pause={PAUSE}>Uploading your file...</Shimmer> : "Uploading your file..."}
         </span>,
     },
     {
