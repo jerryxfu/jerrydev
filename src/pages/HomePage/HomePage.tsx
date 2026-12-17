@@ -3,7 +3,6 @@ import Navbar from "@/components/Nav/Navbar.tsx";
 import Hero from "./Hero/Hero.tsx";
 import Squares from "./Seam/Squares.tsx";
 import Waves from "./Seam/Waves.tsx";
-import Board from "./Board/Board.tsx";
 import About from "./About/About.tsx";
 import Skills from "./Skills/Skills.tsx";
 import Footer from "../../components/Footer/Footer.tsx";
@@ -30,8 +29,6 @@ export default function HomePage() {
                 <About />
                 <Skills />
                 <Projects />
-                {/* Under the projects for now, whose statuses it runs through. */}
-                <Board />
                 <Experience />
                 <Blog />
             </main>

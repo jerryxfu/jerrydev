@@ -36,6 +36,10 @@ export const makeLink = (url: string, name: string, days: number) =>
 
 export const getLink = (name: string) => call<Link>(`/${encodeURIComponent(name)}`);
 
+/** Its own length again, from now: answers its new end. Only with its maker's token, and before it expires. */
+export const renewLink = (name: string, token: string) =>
+    call<{ expiresAt: string }>(`/${encodeURIComponent(name)}/renew`, {method: "POST", headers: {"X-Link-Token": token}});
+
 export const deleteLink = (name: string, token: string) =>
     call<void>(`/${encodeURIComponent(name)}`, {method: "DELETE", headers: {"X-Link-Token": token}});
 

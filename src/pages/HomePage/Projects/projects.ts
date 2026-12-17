@@ -1,4 +1,4 @@
-import type {CardProps} from "@/components/Card/Card.tsx";
+import type {ReactElement} from "react";
 import type {IsoDay} from "@/utils.ts";
 import _llmvsllm from "@/assets/projects/llmvsllm.jpeg";
 import _baputils from "@/assets/projects/baputils.jpeg";
@@ -31,13 +31,13 @@ import _stats from "@/assets/projects/stats.jpeg";
 import _time from "@/assets/projects/time.jpeg";
 
 // The projects, as data. Projects.tsx renders them as a grid of small cards you can filter by tag, each opening into
-// the full card; the status board reads the same list, so a status changes in one place.
+// the full card.
 //
 // subTitle is what the small card says under the title, up to three lines; description is for the full card. Credits
 // and clients go in footer, as on any card: "For Maria", "With Raphaël & Samy".
 
 // The tags, in the order their filter chips render. A project can carry several. "archived" is what used to hide
-// a project behind a checkbox: it now has its own chip, and keeps the project off the status board.
+// a project behind a checkbox: it now has its own chip.
 export const CATEGORIES = {
     web: "Web",
     tools: "Tools",
@@ -51,16 +51,39 @@ export type Category = keyof typeof CATEGORIES;
 
 export const categoryIds = Object.keys(CATEGORIES) as Category[];
 
-export type Project = Omit<CardProps, "dateDisplay"> & {
-    // The day rather than CardProps' preformatted string, so the card can say "18-05-2026 (141 days ago)" on the day
-    // it's read.
-    date: IsoDay;
-    categories: Category[];
+export type Project = {
+    // Either a URL to an image or video asset, or a rendered element for vector marks. An element is passed straight
+    // through untouched: no src, no alt, no format sniffing, since it carries its own <title> for the accessible name.
+    image: string | ReactElement;
     // For the dark themes, when the image only reads on a light background.
     imageDark?: string;
+    title: string;
+    subTitle?: string;
+    description: string;
+    chipText?:
+        "🌀 Concept"
+        | "🧩 MVP" // Minimum Viable Product
+        | "🚧 WIP" // Work In Progress
+        | "🟢 Stable" // The project is stable and maintained
+        | "💤 Stalled" // The project works but is not actively maintained
+        | "⚠️ Deprecated" // The project is deprecated and should not be used
+        | "🗑️ Obsolete" // The project is no longer relevant or useful
+        | "🔴 Broken" // The project does not work
+        | "❌Abandoned" // The project does not work and no longer maintained
+        | "🛠️ Maintenance" // The project is under maintenance
+        | "🌅 Sunsetting" // The project is no longer maintained but still available
+        | "✅ Completed" // The project is completed and no further work is planned
+        | "📦 Archived" // The project is archived and read-only
+        | "🔒 Internal" // The project is internal and not publicly available
+        | string;
+    // The card's link, in its corner: the project itself, or a post about it.
+    url?: string;
+    // Credits and clients: "For Maria", "With Raphaël & Samy".
+    footer?: string;
+    // The day, so the card can say "18-05-2026 (141 days ago)" on the day it's read.
+    date: IsoDay;
+    categories: Category[];
 };
-
-export const isArchived = (project: Project): boolean => project.categories.includes("archived");
 
 // Shown in this order, everywhere: the order is the curation.
 export const projects: Project[] = [
@@ -114,7 +137,6 @@ export const projects: Project[] = [
         chipText: "🚧 WIP",
         date: "2025-08-14",
         url: "https://github.com/jerryxfu/medive",
-        specialLink: "/blog/medive-devlog0",
         description: "An AI system that generates differential diagnoses from free-text symptom presentations using a hybrid model that fuses biomedical text embeddings with medical ontology concept embeddings.",
         footer: "IB Extended Essay",
         categories: ["ai"],
@@ -198,8 +220,6 @@ export const projects: Project[] = [
         subTitle: "Guides about various stuff",
         image: _guides,
         chipText: "🟢 Stable",
-        specialLink: "/blog/topics/guides",
-        specialLinkText: "Open",
         description: "Practical guides to tools worth knowing, usually created at the request of friends. Each one starts from zero and doubles as a reference you can come back to. Currently has python, git, and excel.",
         url: "/blog/topics/guides",
         date: "2026-08-21",
@@ -212,7 +232,7 @@ export const projects: Project[] = [
         chipText: "🟢 Stable",
         date: "2022-07-25", // aspectofjerry.dev registration date
         description: "This portfolio website, the blog, as well as the API that empowers other projects.",
-        specialLink: "/blog/hello-blog",
+        url: "/blog/hello-blog",
         categories: ["web"],
     },
     {
@@ -223,8 +243,6 @@ export const projects: Project[] = [
         chipText: "🟢 Stable",
         date: "2026-05-22", // first commit
         url: "https://github.com/jerryxfu/vite-react-ts",
-        specialLink: "https://github.com/jerryxfu/vite-react-ts",
-        specialLinkText: "View on GitHub",
         description: "An opinionated starter for React projects. Ships TypeScript in strict mode, Vite, SCSS with light/dark custom properties, wouter routing, an error boundary, an ESLint flat config, and an offline-capable PWA.",
         categories: ["tools", "web"],
     },

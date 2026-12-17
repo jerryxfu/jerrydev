@@ -1,6 +1,6 @@
 import {useEffect, useState} from "react";
 import {Plus} from "lucide-react";
-import {Redirect, useLocation, useParams, useSearch} from "wouter";
+import {useLocation, useParams} from "wouter";
 import Navbar from "@/components/Nav/Navbar.tsx";
 import MakeView from "./views/MakeView.tsx";
 import EventView from "./views/EventView.tsx";
@@ -12,7 +12,6 @@ export default function Rendezvous() {
     const [, navigate] = useLocation();
     // The event in the address (/r/K3F9Q), or none (/rendezvous): the screen to make one.
     const code = useParams<{ code?: string }>().code?.toUpperCase() ?? null;
-    const oldCode = new URLSearchParams(useSearch()).get("code");
     const [stats, setStats] = useState<{ activeEvents: number; answers: number } | null>(null);
 
     // The footer's numbers, as Expedite's: again on each screen.
@@ -20,11 +19,6 @@ export default function Rendezvous() {
         getStats().then(setStats, () => { /* no numbers, no line */
         });
     }, [code]);
-
-    // A link made before 12 Nov 2026 (/rendezvous?code=K3F9Q) goes on to the event's address. This and `oldCode` go
-    // from 1 January 2027 (the main README has the list). An event lasts 95 days at most, so one made in early
-    // November for February can outlive it: its old link then opens this page without the event.
-    if (oldCode) return <Redirect to={eventPath(oldCode)} replace />;
 
     const toMake = () => navigate(page.path);
 

@@ -156,8 +156,8 @@ function InstallCommand({copiedField, onCopy}: Pick<LandingViewProps, "copiedFie
     );
 }
 
-// The code in a drop's link: its address (/e/K7XQ4), or the ?code= of a link made before 12 Nov 2026.
-const LINK = new RegExp(`(?:${dropPath("")}|[?&]code=)([A-Za-z0-9]{5})`);
+// The code in a drop's link: its address (/e/K7XQ4).
+const LINK = new RegExp(`${dropPath("")}([A-Za-z0-9]{5})`);
 
 // What's typed or pasted in the code field, as a code: from a pasted link its code, otherwise its letters and digits
 // (spaces and dashes dropped), five at most. A pasted link used to be cut to "HTTPS" by the field's length limit.
@@ -219,7 +219,7 @@ export default function LandingView(
                     ))}
                 </div>
 
-                <PasteLink label="Paste text or a picture" none="Nothing to paste." onPaste={onPaste} />
+                <PasteLink label="Paste" none="Nothing to paste." onPaste={onPaste} />
 
                 <dl className="expedite_landing-modes">
                     {MODES.map(({id, label, desc}) => (

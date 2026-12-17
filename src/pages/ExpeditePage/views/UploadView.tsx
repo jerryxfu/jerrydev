@@ -1,5 +1,5 @@
 import React, {type ReactNode, useId, useMemo, useRef, useState} from "react";
-import {Info, Radio} from "lucide-react";
+import {CloudUpload, Info, Radio} from "lucide-react";
 import Button from "@/components/Button/Button.tsx";
 import Shimmer from "@/components/Shimmer/Shimmer.tsx";
 import {type DropSettings, type DropType, TTL_PRESETS} from "../types.ts";
@@ -70,15 +70,16 @@ const FULL_CHARACTERS = 20_000;
 // How many times a drop can be opened: the usual choices; any other number goes in the field beside them.
 const VIEW_PRESETS: (number | null)[] = [1, 5, null];
 
-// The two ways files go, a tab each, with what it does in plain words under the tabs. `limit` is the file zone's.
+// The two ways files go, a tab each, with its icon and what it does in plain words under the tabs. `limit` is the file
+// zone's. Direct's icon is its button's, Get a code. `more` stays on one line, so a narrow tab breaks before it.
 const WAYS = [
     {
-        id: "file", label: "Upload", limit: "Max 16 GB",
+        id: "file", label: "Upload", more: "", icon: CloudUpload, limit: "Max 16 GB",
         about: "Your file is uploaded first, like Google Drive. You get a code and a link, and the other person downloads it " +
             "whenever they want, until it expires.",
     },
     {
-        id: "p2p", label: "Direct (peer-to-peer)", limit: "No size limit (well... capped by the receiver's free storage)",
+        id: "p2p", label: "Direct", more: "(peer-to-peer)", icon: Radio, limit: "No size limit (well... capped by the receiver's free storage)",
         about: "Your file goes straight from this device to the other one, like AirDrop. Nothing is uploaded first. You get a " +
             "code, the other person enters it, and the file arrives while both pages stay open.",
     },
@@ -323,7 +324,7 @@ export default function UploadView(
                 <FileZone
                     files={files} onFiles={setFiles} open={shown?.path ?? null} onOpen={setOpen} limit={way.limit} disabled={loading}
                 />
-                <PasteLink label="Paste a picture" none="No picture to paste." onPaste={onPaste} disabled={loading} />
+                <PasteLink label="Paste" none="Nothing to paste." onPaste={onPaste} disabled={loading} />
             </div>
 
             <div className="expedite_side">
@@ -335,7 +336,8 @@ export default function UploadView(
                                 key={w.id} type="button" role="tab" className="expedite_way-tab"
                                 aria-selected={w.id === way.id} disabled={loading} onClick={() => onWay(w.id)}
                             >
-                                {w.label}
+                                <w.icon className="expedite_way-icon" aria-hidden />
+                                <span>{w.label}{w.more && <> <span className="expedite_way-more">{w.more}</span></>}</span>
                             </button>
                         ))}
                     </div>

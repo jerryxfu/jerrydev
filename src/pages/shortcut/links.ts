@@ -1,5 +1,5 @@
 // The links made in this browser, by name: the token that deletes each (the API gives it once, when the link is made),
-// where it goes, when it was made (the list's order) and when it ends. Apart from the API's calls (api.ts), so the
+// where it goes, when it was made (the list's order) and when it ends (later after a renew). Apart from the API's calls (api.ts), so the
 // page's page.ts can list them for the palette without loading those. Clearing the site's data loses this list and the
 // right to delete, not the links.
 

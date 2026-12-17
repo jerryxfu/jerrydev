@@ -1,13 +1,13 @@
 import {type CSSProperties, type FormEvent, type RefObject, useEffect, useRef, useState} from "react";
 import {flushSync} from "react-dom";
-import {Check, Copy, Dices, Download, QrCode, Trash2} from "lucide-react";
+import {Check, Copy, Dices, Download, LoaderCircle, QrCode, TimerReset, Trash2} from "lucide-react";
 import {QRCodeSVG} from "qrcode.react";
 import {useLocation, useSearch} from "wouter";
 import Navbar from "@/components/Nav/Navbar.tsx";
 import Button from "@/components/Button/Button.tsx";
 import useAutoFocus from "@/hooks/useAutoFocus.ts";
 import {copyText, fromNow} from "@/utils.ts";
-import {ApiError, deleteLink, getLink, getStats, makeLink} from "./api.ts";
+import {ApiError, deleteLink, getLink, getStats, makeLink, renewLink} from "./api.ts";
 import {saveLabelImage} from "./labelImage.ts";
 import {forgetLink, keepLink, type MyLink, readLinks} from "./links.ts";
 import page, {hostOf, linkPath, REPORT_TO} from "./page.ts";
@@ -37,14 +37,35 @@ const shortText = (name: string) => window.location.host + linkPath(name);
 
 const expiresIn = (link: MyLink) => fromNow(Temporal.Instant.from(link.expiresAt).epochMilliseconds - Date.now());
 
+// When a link was made, as fromNow says what's ahead: "5 minutes ago", "3 hours ago", "40 days ago".
+const past = new Intl.RelativeTimeFormat("en");
+function ago(at: string): string {
+    const minutes = Math.max(1, Math.round((Date.now() - Temporal.Instant.from(at).epochMilliseconds) / 60_000));
+    if (minutes < 60) return past.format(-minutes, "minute");
+    const hours = Math.round(minutes / 60);
+    if (hours < 48) return past.format(-hours, "hour");
+    return past.format(-Math.round(hours / 24), "day");
+}
+
+// What the API says of a link in the list: its visits, and when it was made.
+type Facts = { visits: number; createdAt: string };
+
+// A button's key that says it worked, for a moment.
+function useFlash(): [string | null, (key: string) => void] {
+    const [shown, setShown] = useState<string | null>(null);
+    const flash = (key: string) => {
+        setShown(key);
+        window.setTimeout(() => setShown((now) => (now === key ? null : now)), 1500);
+    };
+    return [shown, flash];
+}
+
 // Copy, which says so for a moment once it's really copied.
 function useCopied(): [string | null, (key: string, text: string) => void] {
-    const [copied, setCopied] = useState<string | null>(null);
+    const [copied, flash] = useFlash();
     const copy = (key: string, text: string) => {
         void copyText(text).then((ok) => {
-            if (!ok) return;
-            setCopied(key);
-            window.setTimeout(() => setCopied((now) => (now === key ? null : now)), 1500);
+            if (ok) flash(key);
         });
     };
     return [copied, copy];
@@ -196,15 +217,37 @@ function Label({name, link, card}: { name: string; link: MyLink; card: RefObject
     );
 }
 
-// The links made in this browser: where each goes, its visits, its end, its label again, and Delete.
-function MyLinks({links, visits, onLabel, onDeleted}: {
-    links: Record<string, MyLink>; visits: Record<string, number>;
-    onLabel: (name: string) => void; onDeleted: (name: string) => void;
+// The links made in this browser: where each goes, its visits, when it was made, its end, Renew, its label again, and
+// Delete.
+function MyLinks({links, facts, onLabel, onRenewed, onDeleted}: {
+    links: Record<string, MyLink>; facts: Record<string, Facts>;
+    onLabel: (name: string) => void; onRenewed: (name: string, expiresAt: string) => void; onDeleted: (name: string) => void;
 }) {
     const [copied, copy] = useCopied();
+    // The link being renewed, then the one just renewed: a 1 day link renewed within the hour still reads "24 hours".
+    const [renewing, setRenewing] = useState<string | null>(null);
+    const [renewed, flashRenewed] = useFlash();
     // The link whose Delete was pressed: it asks first, since the link stops for everyone who has it.
     const [asking, setAsking] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
+
+    // One click, no question: the link only gets longer.
+    const renew = async (name: string, link: MyLink) => {
+        if (renewing) return;
+        setRenewing(name);
+        setError(null);
+        try {
+            const {expiresAt} = await renewLink(name, link.token);
+            onRenewed(name, expiresAt);
+            flashRenewed(name);
+        } catch (err) {
+            // Said, never forgotten: a 404 can also be an API without this route (one not deployed yet), and forgetting
+            // would lose the token. A link that's really gone leaves the list when the page next asks for it.
+            setError(err instanceof Error ? err.message : "The link couldn't be renewed. Try again.");
+        } finally {
+            setRenewing(null);
+        }
+    };
 
     const remove = async (name: string, link: MyLink) => {
         setError(null);
@@ -232,7 +275,9 @@ function MyLinks({links, visits, onLabel, onDeleted}: {
                     <li key={name} className="sc_row">
                         <div className="sc_row-link">
                             <a href={linkPath(name)} target="_blank" rel="noreferrer">{linkPath(name)}</a>
-                            <span title={link.url}>{hostOf(link.url)}</span>
+                            <span>{hostOf(link.url)}</span>
+                            {/* The whole link, under its host: faint, and cut at two lines. */}
+                            <span className="sc_row-url" title={link.url}>{link.url}</span>
                         </div>
                         {asking === name ? (
                             <div className="sc_row-ask">
@@ -242,13 +287,28 @@ function MyLinks({links, visits, onLabel, onDeleted}: {
                             </div>
                         ) : (
                             <div className="sc_row-foot">
+                                {/* A fact each, so a narrow phone breaks the line between two, never inside one. */}
                                 <span>
-                                    {visits[name] != null && `${visits[name]} visit${visits[name] === 1 ? "" : "s"} · `}
-                                    expires {expiresIn(link)}
+                                    {facts[name] && (
+                                        <>
+                                            <span>{facts[name].visits} visit{facts[name].visits === 1 ? "" : "s"}</span>
+                                            {" · "}
+                                            <span>made {ago(facts[name].createdAt)}</span>
+                                            {" · "}
+                                        </>
+                                    )}
+                                    <span>expires {expiresIn(link)}</span>
                                 </span>
                                 <div className="sc_row-actions">
                                     <button className="sc_round" aria-label={`Copy ${linkPath(name)}`} onClick={() => copy(name, shortUrl(name))}>
                                         {copied === name ? <Check size={15} aria-hidden /> : <Copy size={15} aria-hidden />}
+                                    </button>
+                                    <button
+                                        className="sc_round" aria-label={`Renew ${linkPath(name)}`} title="Renew: its full length again, from now"
+                                        onClick={() => void renew(name, link)}
+                                    >
+                                        {renewing === name ? <LoaderCircle size={15} className="spinning" aria-hidden />
+                                            : renewed === name ? <Check size={15} aria-hidden /> : <TimerReset size={15} aria-hidden />}
                                     </button>
                                     {/* The label is gone once the page is left: this brings it back, with its QR code and
                                         Save image. */}
@@ -278,7 +338,7 @@ export default function Shortcut() {
     // A link to shorten, from the palette's "Shorten this link" (/shortcut?url=...): it's in the field as the page opens.
     const asked = new URLSearchParams(useSearch()).get("url") ?? "";
     const [links, setLinks] = useState(readLinks);
-    const [visits, setVisits] = useState<Record<string, number>>({});
+    const [facts, setFacts] = useState<Record<string, Facts>>({});
     // The link whose label is on the page: the one just made, or one picked in the list.
     const [labelled, setLabelled] = useState<string | null>(null);
     const card = useRef<HTMLElement>(null);
@@ -290,11 +350,11 @@ export default function Shortcut() {
         });
     }, [links]);
 
-    // Each link's visits, as the page opens. One that's gone (deleted from elsewhere) leaves the list.
+    // Each link's visits and when it was made, as the page opens. One that's gone (deleted from elsewhere) leaves the list.
     useEffect(() => {
         for (const name of Object.keys(readLinks())) {
             getLink(name).then(
-                (link) => setVisits((known) => ({...known, [name]: link.visits})),
+                (link) => setFacts((known) => ({...known, [name]: {visits: link.visits, createdAt: link.createdAt}})),
                 (err: unknown) => {
                     if (!(err instanceof ApiError && err.status === 404)) return;
                     forgetLink(name);
@@ -307,9 +367,17 @@ export default function Shortcut() {
     const onMade = (name: string, link: MyLink) => {
         keepLink(name, link);
         setLinks({...readLinks(), [name]: link}); // on the page even when the browser refused to keep it
-        setVisits((known) => ({...known, [name]: 0}));
+        setFacts((known) => ({...known, [name]: {visits: 0, createdAt: link.at}}));
         setLabelled(name);
         if (asked) navigate(page.path, {replace: true});
+    };
+
+    // A new end, here and in what this browser keeps. The rest stays: the name, the visits, the label, the token.
+    const onRenewed = (name: string, expiresAt: string) => {
+        const link = links[name];
+        if (!link) return;
+        keepLink(name, {...link, expiresAt});
+        setLinks((all) => ({...all, [name]: {...link, expiresAt}}));
     };
 
     const onDeleted = (name: string) => {
@@ -347,7 +415,7 @@ export default function Shortcut() {
                 {/* By its name: a new link's label starts again, with a colour of its own. */}
                 {labelled && label && <Label key={labelled} name={labelled} link={label} card={card} />}
 
-                {Object.keys(links).length > 0 && <MyLinks links={links} visits={visits} onLabel={onLabel} onDeleted={onDeleted} />}
+                {Object.keys(links).length > 0 && <MyLinks links={links} facts={facts} onLabel={onLabel} onRenewed={onRenewed} onDeleted={onDeleted} />}
 
                 <p className="sc_report">
                     Something wrong with one? <a href={`mailto:${REPORT_TO}`}>{REPORT_TO}</a>

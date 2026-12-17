@@ -1,6 +1,6 @@
 import React, {useEffect, useEffectEvent, useRef, useState} from "react";
 import {ArrowLeft, File as FileIcon, FileText, type LucideIcon, Radio, Users} from "lucide-react";
-import {Redirect, useLocation, useParams, useSearch} from "wouter";
+import {useLocation, useParams} from "wouter";
 import gsap from "gsap";
 import {apiBaseUrl} from "../../main.tsx";
 import "@fontsource-variable/jetbrains-mono/index.css";
@@ -90,7 +90,6 @@ export default function Expedite() {
     // page follows (below, after retrieveDrop).
     const linked = useParams<{ code?: string }>().code?.toUpperCase() ?? null;
     const shown = useRef<string | null>(null);
-    const oldCode = new URLSearchParams(useSearch()).get("code");
 
     const [view, setView] = useState<ViewMode>("landing");
     // What's in the landing page's code field.
@@ -691,10 +690,6 @@ export default function Expedite() {
                         : receiving && result ? result.type
                             : null;
     const title = kind ? TITLES[kind] : null;
-
-    // A link made before 12 Nov 2026 (/expedite?code=K7XQ4) goes on to the drop's address. A drop lasts a day at most:
-    // this and `oldCode` go from 1 January 2027, with Rendezvous's (the main README has the list).
-    if (oldCode) return <Redirect to={dropPath(oldCode)} replace />;
 
     return (
         <div

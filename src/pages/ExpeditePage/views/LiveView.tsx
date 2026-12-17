@@ -215,7 +215,7 @@ function Composer({onText, onFiles}: { onText: (text: string) => Promise<boolean
             else if (pasted.trim()) await onText(pasted);
             else setNote("Nothing to paste.");
         } catch {
-            setNote("This browser didn't let the page read the clipboard. Paste in the box instead.");
+            setNote("That didn't work, try again.");
         }
     };
 

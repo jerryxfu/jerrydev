@@ -26,7 +26,7 @@ export default function PasteLink({label, onPaste, none, disabled = false}: Past
         try {
             if (!onPaste(await readClipboard())) setNote(none);
         } catch {
-            setNote("This browser didn't let the page read the clipboard.");
+            setNote("That didn't work, try again.");
         }
     };
 

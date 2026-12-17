@@ -6,7 +6,6 @@ import {ScrollTrigger} from "gsap/ScrollTrigger";
 import {ScrollToPlugin} from "gsap/ScrollToPlugin";
 import {useGSAP} from "@gsap/react";
 import {ArrowUpRight, X} from "lucide-react";
-import {Link} from "wouter";
 import "./Projects.scss";
 import SectionTitle from "@/components/SectionTitle/SectionTitle.tsx";
 import Chip from "@/components/Chip/Chip.tsx";
@@ -41,9 +40,7 @@ const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)"
 const columnsOf = (list: HTMLElement) => getComputedStyle(list).gridTemplateColumns.split(" ").length;
 const itemsOf = (list: HTMLElement) => [...list.querySelectorAll<HTMLElement>(":scope > .projects-item")];
 const centre = (r: DOMRect) => [r.left + r.width / 2, r.top + r.height / 2] as const;
-// A scheme or a protocol-relative prefix: the link leaves the site (the same test as Card.tsx's).
-const external = (href: string) => /^([a-z][a-z0-9+.-]*:|\/\/)/i.test(href);
-// A project's own link opens in a new tab when it's another site, as on Card.tsx.
+// A project's own link opens in a new tab when it's another site.
 const newTab = (href: string) => (href.startsWith("http") ? {target: "_blank", rel: "noopener noreferrer"} : {});
 
 // A card's place in the address: /#project-home-island opens it (the palette's results, a link shared).
@@ -315,8 +312,8 @@ export default function Projects() {
     useGSAP(() => {
         if (category === lastCategory.current || !grid.current) return;
         lastCategory.current = category;
-        // The section changed height, so every scroll trigger below it (the titles' reveals, the board) is measured
-        // again; a stale one would hold the Experience title hidden until long after it's on screen.
+        // The section changed height, so every scroll trigger below it (the titles' reveals) is measured again; a
+        // stale one would hold the Experience title hidden until long after it's on screen.
         ScrollTrigger.refresh();
         if (reducedMotion()) return;
         gsap.from(grid.current.querySelectorAll(".projects-item_inner"), {
@@ -366,8 +363,8 @@ export default function Projects() {
     );
 };
 
-// One project. Closed, it's a small horizontal card; open, the same elements make the full vertical card (Card.tsx's
-// layout), so each one can travel from its place in one to its place in the other. The whole card is one button, but
+// One project. Closed, it's a small horizontal card; open, the same elements make the full vertical card, so
+// each one can travel from its place in one to its place in the other. The whole card is one button, but
 // for the closed picture, a link to the project. Open, the picture only closes the card again: someone clicking twice,
 // to open it and to close it, has the pointer over the picture the second time. The open card's link to the project
 // is in its footer instead.
@@ -379,12 +376,6 @@ function ProjectItem({project, dark, open, onToggle, onClose}: {
     onClose: () => void;
 }) {
     const id = useId();
-    const banner = project.specialLink && (
-        <>
-            <span>{project.specialLinkText ?? "Open article"}</span>
-            <span className="projects-card_arrow" aria-hidden="true">→</span>
-        </>
-    );
 
     return (
         <li id={projectAnchor(project.title)} className={`projects-item${open ? " is-open" : ""}`} data-title={project.title}>
@@ -411,13 +402,6 @@ function ProjectItem({project, dark, open, onToggle, onClose}: {
                             <ArrowUpRight size={14} strokeWidth={2.25} aria-hidden="true" />
                         </a>
                     )}
-                    {project.specialLink && (external(project.specialLink) ? (
-                        <a className="projects-card_banner" data-part href={project.specialLink} target="_blank" rel="noopener noreferrer">
-                            {banner}
-                        </a>
-                    ) : (
-                        <Link className="projects-card_banner" data-part href={project.specialLink}>{banner}</Link>
-                    ))}
                     <button type="button" className="projects-card_close" data-part aria-label={`Close ${project.title}`} onClick={onClose}>
                         <X size={16} strokeWidth={2} aria-hidden="true" />
                     </button>
