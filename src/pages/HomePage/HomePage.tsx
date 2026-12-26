@@ -11,16 +11,14 @@ import Projects from "./Projects/Projects.tsx";
 import Experience from "./Experience/Experience.tsx";
 import Blog from "./Blog/Blog.tsx";
 import useReveals from "./useReveals.ts";
-// import OpeningAnimation from "../../components/OpeningAnimation/OpeningAnimation.tsx";
 
 export default function HomePage() {
     useReveals();
 
     return (
         <div className="homepage">
-            {/*<OpeningAnimation/>*/}
             <Navbar isHero={true} />
-            <main id="main">
+            <main>
                 <Hero />
                 {/* The way from the hero into About: the cells the hero carries on in, under the waves. */}
                 <Squares>

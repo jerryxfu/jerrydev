@@ -34,7 +34,8 @@ interface FileStackProps {
     rows: StackRow[];
     /** The row whose preview shows (where one file's shows, under the form). */
     open: string | null;
-    onOpen: (key: string | null) => void;
+    /** Null when there's nothing to choose: the only file's preview always shows. */
+    onOpen: ((key: string | null) => void) | null;
     /** What each row ends with: Remove when sending, Download when receiving. */
     action: (row: StackRow) => ReactNode;
 }
@@ -61,7 +62,7 @@ export default function FileStack({rows, open, onOpen, action}: FileStackProps) 
                 );
                 return (
                     <li key={row.key} className={`expedite_stack-row${row.key === open ? " is-open" : ""}`}>
-                        {row.bytes && kindOf(row.path) ? (
+                        {onOpen && row.bytes && kindOf(row.path) ? (
                             <button
                                 type="button"
                                 className="expedite_stack-file"

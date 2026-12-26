@@ -22,7 +22,7 @@ import {
 } from "./types.ts";
 import {formatBytes} from "./utils.ts";
 import page, {dropPath} from "./page.ts";
-import {copyText, inField, saveBlob} from "@/utils.ts";
+import {inField, saveBlob} from "@/utils.ts";
 import LandingView from "./views/LandingView.tsx";
 import UploadView from "./views/UploadView.tsx";
 import CreatedView, {type CreatedInfo} from "./views/CreatedView.tsx";
@@ -41,6 +41,8 @@ import {useFileDrag} from "./useFileDrag.ts";
 import UploadProgress from "./views/UploadProgress.tsx";
 import {closeSession, sendP2P} from "./p2p/sender.ts";
 import {receiveP2P} from "./p2p/receiver.ts";
+import useLeaveWarning from "@/hooks/useLeaveWarning.ts";
+import useWakeLock from "@/hooks/useWakeLock.ts";
 import Navbar from "@/components/Nav/Navbar.tsx";
 import Shimmer from "@/components/Shimmer/Shimmer.tsx";
 
@@ -110,7 +112,6 @@ export default function Expedite() {
     const [loading, setLoading] = useState(false);
     // The Live tile's room being made (its tile spins; `loading` is the code's lookup).
     const [creatingRoom, setCreatingRoom] = useState(false);
-    const [copiedField, setCopiedField] = useState<string | null>(null);
     const [settings, setSettings] = useState<DropSettings>({...DEFAULT_SETTINGS});
     const [maxViewsInput, setMaxViewsInput] = useState("");
 
@@ -152,6 +153,15 @@ export default function Expedite() {
     // handing out its credentials (POST /p2p/turn), so transfers go direct only. Direct transfers still work.
     const relayBlocked = stats?.turnUsage != null
         && stats.turnUsage.egressBytes >= stats.turnUsage.capBytes;
+
+    // A transfer under way: an upload (its zip and its hash included), the two sides of a direct one from when they
+    // connect, a live room's file going up. Not a code that waits for someone, which can take hours. The browser asks
+    // before the page goes, and the screen stays on.
+    const transferring = (view === "composing" && loading)
+        || ["negotiating", "connected", "transferring"].includes(p2pStatus.phase)
+        || live.sendingCount > 0;
+    useLeaveWarning(transferring);
+    useWakeLock(transferring);
 
     const viewRef = useRef<HTMLDivElement>(null);
 
@@ -234,7 +244,6 @@ export default function Expedite() {
         setCreatedInfo(null);
         setError(null);
         setLoading(false);
-        setCopiedField(null);
         setSettings({...DEFAULT_SETTINGS});
         setMaxViewsInput("");
         shown.current = null;
@@ -254,6 +263,7 @@ export default function Expedite() {
     const handleSelect = async (type: DropType) => {
         setError(null);
         if (type === "live") {
+            if (creatingRoom) return;
             setCreatingRoom(true);
             await openRoom(live.create).catch((err: unknown) => setError(err instanceof Error ? err.message : "Couldn't open the room"));
             setCreatingRoom(false);
@@ -281,6 +291,9 @@ export default function Expedite() {
     const handleUpload = async () => {
         setLoading(true);
         setError(null);
+        // Stopped by Cancel, or by leaving the page.
+        const controller = new AbortController();
+        uploadAbortRef.current = controller;
 
         // Text: inline JSON
         if (dropType === "text") {
@@ -295,7 +308,8 @@ export default function Expedite() {
                         deletable: settings.deletable,
                         maxViews: settings.maxViews,
                         ttlMs: settings.ttlMs,
-                    })
+                    }),
+                    signal: controller.signal,
                 });
 
                 // Null when the answer isn't the API's JSON (a proxy's error page).
@@ -309,8 +323,9 @@ export default function Expedite() {
                 setCreatedInfo({type: "text", expiresAt: json.data.expiresAt, maxViews: settings.maxViews, deletable: settings.deletable});
                 await transitionTo("created");
             } catch (err: unknown) {
-                setError(err instanceof Error ? err.message : "Upload failed");
+                if (!controller.signal.aborted) setError(err instanceof Error ? err.message : "Upload failed");
             } finally {
+                uploadAbortRef.current = null;
                 setLoading(false);
             }
             return;
@@ -322,8 +337,6 @@ export default function Expedite() {
             setLoading(false);
             return;
         }
-        const controller = new AbortController();
-        uploadAbortRef.current = controller;
         setUploadSnapshot(null);
         let hashing: Hashing | null = null;
         try {
@@ -429,11 +442,13 @@ export default function Expedite() {
     }, [linked]);
 
     // --- Direct P2P: send ---
-    // From the files' screen (its Direct tab) to the transfer's own.
+    // From the files' screen (its Direct tab) to the transfer's own. Again from there after a failure (Try again), with the
+    // same files: a new session, so a new code.
     const startP2PSend = async () => {
         if (!selectedFiles.length) return;
 
         setError(null);
+        setP2pCode(null);
         setP2pSnapshot(null);
         setP2pStatus(freshStatus());
         setP2pRunning(true);
@@ -609,20 +624,6 @@ export default function Expedite() {
         }
     };
 
-    const copyToClipboard = async (text: string, field: string, e?: React.MouseEvent) => {
-        // Read before waiting: React clears it once the click is handled.
-        const btn = e?.currentTarget as HTMLElement | null;
-        // Green and "Copied" only once it's really copied.
-        if (!await copyText(text)) return;
-
-        if (btn) {
-            btn.classList.add("expedite_btn--success");
-            setTimeout(() => btn.classList.remove("expedite_btn--success"), 1500);
-        }
-        setCopiedField(field);
-        setTimeout(() => setCopiedField(null), 2000);
-    };
-
     const handleMaxViewsChange = (val: string) => {
         setMaxViewsInput(val);
         const num = parseInt(val, 10);
@@ -724,7 +725,7 @@ export default function Expedite() {
                     ) : (
                         <h1>Expedite 📦</h1>
                     )}
-                    {view === "live" && <LiveBar live={live} copiedField={copiedField} onCopy={copyToClipboard} onExit={back} />}
+                    {view === "live" && <LiveBar live={live} onExit={back} />}
                     {view === "landing" && (
                         <p className="caption-text">
                             Share files and text snippets instantaneously! Pick an option below, or drop a file on this page. Terminal
@@ -748,8 +749,6 @@ export default function Expedite() {
                             loading={loading}
                             onRetrieve={() => retrieveDrop(retrieveCode)}
                             p2pMode={p2pMode}
-                            copiedField={copiedField}
-                            onCopy={copyToClipboard}
                         />
                     )}
 
@@ -790,8 +789,6 @@ export default function Expedite() {
                         <CreatedView
                             code={createdCode}
                             info={createdInfo}
-                            copiedField={copiedField}
-                            onCopy={copyToClipboard}
                             onDone={back}
                         />
                     )}
@@ -804,9 +801,8 @@ export default function Expedite() {
                             status={p2pStatus}
                             snapshot={p2pSnapshot}
                             error={error}
-                            copiedField={copiedField}
-                            onCopy={copyToClipboard}
                             onCancel={back}
+                            onRetry={() => void startP2PSend()}
                         />
                     )}
 
@@ -828,14 +824,12 @@ export default function Expedite() {
                     )}
 
                     {view === "live" && (
-                        <LiveView live={live} copiedField={copiedField} onCopy={copyToClipboard} onExit={back} dragging={pageDrag.over} />
+                        <LiveView live={live} onExit={back} dragging={pageDrag.over} />
                     )}
 
                     {view === "result" && result && (
                         <ResultView
                             result={result}
-                            copiedField={copiedField}
-                            onCopy={copyToClipboard}
                             error={error}
                             downloadCheck={downloadCheck}
                             onDownload={handleDownload}

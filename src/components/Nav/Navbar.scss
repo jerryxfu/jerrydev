@@ -438,7 +438,6 @@ $links: 1310px;
     z-index: 700;
     height: 100dvh;
     width: min(380px, 85vw);
-    overflow: hidden; // clips the sliding panels
 
     visibility: hidden;
     background-color: var(--bg-lt);
@@ -484,27 +483,11 @@ $links: 1310px;
     }
 }
 
-// ---- Sliding stack ----
-// The track is the positioning context; each level's panel fills it absolutely
-// and GSAP slides panels via xPercent. Panels carry NO base CSS transform, so
-// GSAP's xPercent isn't misread as pixels.
-.navdrawer_track {
-    position: relative;
+.navdrawer_nav {
     flex: 1;
     min-height: 0;
-}
-
-.navdrawer_panel {
-    position: absolute;
-    inset: 0;
     overflow-y: auto;
     padding: 0.5rem 1.5rem 2rem;
-    background-color: var(--bg-lt); // opaque, so overlapping panels don't bleed
-}
-
-.navdrawer_nav {
-    display: flex;
-    flex-direction: column;
 }
 
 .navdrawer_group {
@@ -522,7 +505,7 @@ $links: 1310px;
     }
 }
 
-// ---- Links & branch buttons ----
+// ---- Links ----
 .navdrawer_link {
     display: flex;
     align-items: center;
@@ -561,43 +544,6 @@ $links: 1310px;
         flex-shrink: 0;
         opacity: 0.55;
     }
-}
-
-// ---- Level header (Back + title), shown on every non-root level ----
-.navdrawer_back {
-    display: flex;
-    align-items: center;
-    gap: 0.3rem;
-    background: transparent;
-    border: none;
-    cursor: pointer;
-
-    font-family: inherit;
-    font-size: var(--fs-sm);
-    color: var(--text-3);
-    padding: 0.4rem 0.65rem 0.4rem 0.35rem;
-    margin-bottom: 0.35rem;
-    border-radius: var(--r-4);
-    transition: color 0.2s, background-color 0.2s;
-
-    &:hover {
-        color: var(--text);
-        background-color: color-mix(in srgb, var(--primary-lt) 28%, transparent);
-    }
-
-    &:focus-visible {
-        outline: 2px solid var(--secondary);
-        outline-offset: -2px;
-    }
-}
-
-.navdrawer_subtitle {
-    font-size: var(--fs-xl);
-    font-weight: 500;
-    color: var(--text-strong);
-    margin: 0 0 0.9rem;
-    padding: 0 0.65rem 0.6rem;
-    border-bottom: 2px solid var(--primary-da);
 }
 
 // ---- Reduced motion ----

@@ -226,7 +226,8 @@ const GUESSES: [string, RegExp][] = [
     ["sql", /^\s*(select\s+(\*|[\w.]+(\s*,\s*[\w.]+)*)\s+from\s|select\s.+\sfrom\s.+\swhere\s|insert\s+into|update\s+\w+\s+set|create\s+table)/im],
     // [ \t], not \s: a pattern free to cross lines tries every line after each one (seconds on a long list).
     ["css", /^[.#]?[\w-]+([ \t]+[.#]?[\w-]+)*[ \t]*\{[ \t]*$|^[ \t]*[\w-]+:[ \t]*[^;\n]+;[ \t]*$/m],
-    ["yaml", /^[\w-]+:(\s|$)/m],
+    // Keys in lower case, as they nearly always are: "Password: ..." or "Homework:" is someone's note.
+    ["yaml", /^[a-z_][\w-]*:(\s|$)/m],
     // A script without a #! is known by its usual commands (a Dockerfile's too), before its # comments pass for
     // Markdown headings.
     ["bash", /^\s*(sudo|cd|echo|npm|pnpm|yarn|npx|git|curl|brew|pip3?|chmod|mkdir) \S|^\s*export \w+=|^(FROM|RUN) \S/m],

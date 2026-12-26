@@ -199,7 +199,7 @@ export default defineConfig({
                     },
                     {
                         // Hashed filenames are immutable, so cache-first is safe.
-                        // When a host answers a missing asset with its SPA fallback (200 text/html), this refuses to store it, and the reload in main.tsx recovers the page.
+                        // When a host answers a missing asset with its SPA fallback (200 text/html), this refuses to store it, and the reload in lazyPage.ts recovers the page.
                         urlPattern: ({request, sameOrigin}) =>
                             sameOrigin && (request.destination === "script" || request.destination === "style"),
                         handler: "CacheFirst",
@@ -218,19 +218,20 @@ export default defineConfig({
                         }
                     },
                     {
-                        urlPattern: ({request}) => request.destination === "image" || request.destination === "video",
+                        // The site's own only: another site's failed answer can't be told from its picture, and would be
+                        // kept as one for 30 days. Expedite's files come from storage, and shouldn't outlive their drop.
+                        urlPattern: ({request, sameOrigin}) =>
+                            sameOrigin && (request.destination === "image" || request.destination === "video"),
                         handler: "CacheFirst",
                         options: {
                             cacheName: "media",
                             expiration: {maxEntries: 80, maxAgeSeconds: 60 * 60 * 24 * 30},
-                            // 0 keeps opaque cross-origin responses cacheable.
-                            cacheableResponse: {statuses: [0, 200]},
+                            cacheableResponse: {statuses: [200]},
                             rangeRequests: true,
                             // A missing asset gets Cloudflare's SPA fallback: index.html
                             // with status 200. That passes the status filter above, so
                             // without this an HTML body would be stored as the image and
-                            // pinned for 30 days. Opaque responses carry no headers, so
-                            // they fall through and stay cacheable.
+                            // pinned for 30 days.
                             plugins: [{
                                 cacheWillUpdate: async ({response}) =>
                                     response.headers.get("content-type")?.startsWith("text/html") ? null : response

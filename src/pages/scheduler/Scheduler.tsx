@@ -140,7 +140,8 @@ const Scheduler: React.FC = () => {
     // Switching to a schedule without weekend events can strip the selected day.
     // Resolved during render rather than corrected in an effect, so there is no
     // pass where the UI shows a day the current schedule does not have.
-    const activeDay = visibleDayKeys.includes(selectedDay)
+    // Home Island has no day buttons and stays open for days: always the day to show now.
+    const activeDay = !isHomeIsland && visibleDayKeys.includes(selectedDay)
         ? selectedDay
         : getPreferredDayKey(visibleDayKeys);
 
@@ -201,12 +202,13 @@ const Scheduler: React.FC = () => {
     // Handlers
     const toggleComparison = useCallback(() => {
         if (comparisonMode) {
-            setSelectedSchedules(scheduleConfig.slice(0, 1));
+            setSelectedSchedules(current => current.slice(0, 1));
             setComparisonMode(false);
         } else {
-            const defaultSchedule = findSchedule("jerry") ?? scheduleConfig[0];
-            if (!defaultSchedule) return;
-            setSelectedSchedules([defaultSchedule, defaultSchedule]);
+            // The one on screen, against Jerry's.
+            const other = findSchedule("jerry") ?? scheduleConfig[0];
+            if (!other) return;
+            setSelectedSchedules(current => [current[0] ?? other, other]);
             setComparisonMode(true);
         }
     }, [comparisonMode]);

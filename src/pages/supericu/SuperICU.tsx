@@ -131,9 +131,10 @@ export default function SuperIcu({paletteOverrides, flashMode = "auto"}: {
         vitalsCsv,
         csvElapsedSec,
         disp,
+        rows,
         palette,
         bpLevel: vitalAlarmLevel.bp || null,
-    }), [mode, vitalsCsv, csvElapsedSec, disp, palette, vitalAlarmLevel.bp]);
+    }), [mode, vitalsCsv, csvElapsedSec, disp, rows, palette, vitalAlarmLevel.bp]);
 
     const canvasRefs = useRef(new Map<string, React.RefObject<HTMLCanvasElement | null>>());
 
@@ -150,15 +151,20 @@ export default function SuperIcu({paletteOverrides, flashMode = "auto"}: {
         initialized,
         vitalsRef,
         heartbeatRef,
-        ...(mode === "csv" ? {externalTimeSec: csvElapsedSec} : {}),
         onValue: onValueCb,
         timeEpochMs: csvStartMs,
-    }), [channels, canvasRefs, showSeconds, initialized, vitalsRef, heartbeatRef, mode, csvElapsedSec, onValueCb, csvStartMs]);
+    }), [channels, canvasRefs, showSeconds, initialized, vitalsRef, heartbeatRef, onValueCb, csvStartMs]);
 
     useSweepRenderer(rendererOpts);
 
+    // Kept outside the check below, which starts again when the sound or the silence changes: the alarms under way must
+    // outlive that, or silencing them would end them, and end the silence with them. New data starts them over.
+    const countersRef = useRef<AlarmCounters>(defaultCounters);
     useEffect(() => {
-        const countersRef: { current: AlarmCounters } = {current: defaultCounters};
+        countersRef.current = defaultCounters;
+    }, [mode, vitalsCsv]);
+
+    useEffect(() => {
         const loopingRef: { current: { active: boolean; level: AlarmLevelOrNull } } = {current: {active: false, level: null}};
 
         const check = setInterval(() => {

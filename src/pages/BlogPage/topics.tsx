@@ -2,7 +2,7 @@ import type {ReactElement} from "react";
 import _medive from "@/assets/projects/medive.jpeg";
 
 // A marker inside the syllabus. Only markers are tagged, a post stays a bare slug string, because posts are the common case and shouldn't
-// pay ceremony for the exception. `typeof entry === "string"` discriminates the union, the same way nav.config.ts discriminates NavItem on `type`.
+// pay ceremony for the exception. `typeof entry === "string"` tells them apart.
 export type ChapterMarker =
 // A named chapter heading. `break` decides whether prev/next stops here too. Default false, so chapters flow into each other.
     | { chapter: string; break?: boolean }

@@ -2,6 +2,7 @@ import {Component, type ErrorInfo, type ReactNode} from "react";
 
 interface ErrorBoundaryProps {
     children: ReactNode;
+    /** In place of the error's page. `null` leaves the place empty, for a part a page can do without. */
     fallback?: ReactNode;
 }
 
@@ -29,13 +30,12 @@ class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
         }
     }
 
-    private handleRetry = () => {
-        this.setState({hasError: false});
-    };
+    // A reload, not another try at drawing: a page whose code didn't load stays failed until then.
+    private handleRetry = () => window.location.reload();
 
     override render() {
         if (this.state.hasError) {
-            if (this.props.fallback) {
+            if (this.props.fallback !== undefined) {
                 return this.props.fallback;
             }
 

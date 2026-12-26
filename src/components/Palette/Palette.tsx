@@ -27,9 +27,9 @@ import {
     TextQuote,
     Users,
 } from "lucide-react";
+import useCopied from "@/hooks/useCopied.ts";
 import useMediaQuery from "@/hooks/useMediaQuery.ts";
 import {useTheme} from "@/context/ThemeContext.tsx";
-import {copyText} from "@/utils.ts";
 import {APPLE, runAfterNavigation, setPaletteOpen} from "./host.ts";
 import {type Bodies, bodiesNow, loadBodies, type PostText, subscribeBodies} from "./bodies.ts";
 import {fold, fuzzy, grep, termsOf} from "./match.ts";
@@ -157,7 +157,7 @@ export default function Palette() {
     const [query, setQuery] = useState("");
     const deferred = useDeferredValue(query);
     const [selectedId, setSelectedId] = useState<string | null>(null);
-    const [copied, setCopied] = useState<string | null>(null);
+    const [copied, copy] = useCopied();
     const byKeys = useRef(false);
 
     // Read once per opening: what's saved here may have changed since the last.
@@ -185,12 +185,6 @@ export default function Palette() {
         void loadBodies();
     }, []);
 
-    useEffect(() => {
-        if (!copied) return;
-        const timer = window.setTimeout(() => setCopied(null), 1500);
-        return () => window.clearTimeout(timer);
-    }, [copied]);
-
     // Only a move by the keys scrolls the list to the selection: the pointer is already on it.
     useEffect(() => {
         if (!byKeys.current) return;
@@ -214,7 +208,7 @@ export default function Palette() {
         const at = href.indexOf("#");
         if (at > 0) {
             const path = href.slice(0, at);
-            // Another page: it opens, and goes to the section itself (Style's does).
+            // Another page: it opens at the section (ScrollToTop in main.tsx).
             if (pathname !== path) return navigate(href);
             href = href.slice(at);
         } else if (href.startsWith("#")) {
@@ -250,10 +244,7 @@ export default function Palette() {
         }
         const action = row.action;
         if (!action) return;
-        if (action.type === "copy") {
-            void copyText(action.text).then((ok) => ok && setCopied(row.id));
-            return;
-        }
+        if (action.type === "copy") return copy(row.id, action.text);
         close();
         if (action.type === "theme") setTheme(action.theme);
         else if (action.type === "open") window.open(action.href, "_blank", "noopener,noreferrer");

@@ -1,8 +1,8 @@
 import {useCallback, useEffect, useRef, useState} from "react";
-import {Check, Clipboard, Link, LoaderCircle, Plus, Share2} from "lucide-react";
+import {Check, Clipboard, Link, LoaderCircle, Plus, RotateCw, Share2} from "lucide-react";
 import Button from "@/components/Button/Button.tsx";
+import useCopied from "@/hooks/useCopied.ts";
 import useMediaQuery from "@/hooks/useMediaQuery.ts";
-import {copyText} from "@/utils.ts";
 import {type EventMeta} from "../types.ts";
 import {getEventUrl} from "../utils.ts";
 import {ApiError, getEvent, respond} from "../api.ts";
@@ -21,7 +21,8 @@ const REFRESH_AFTER_MS = 10_000;
 /** An event's own page, the one its link opens: share it, give your times, see everyone's. */
 export default function EventView({code, onNew}: { code: string; onNew: () => void }) {
     const [event, setEvent] = useState<EventMeta | null>(null);
-    const [failed, setFailed] = useState<string | null>(null);
+    // Why it didn't open, and whether it's gone for good: anything else can be tried again.
+    const [failed, setFailed] = useState<{ message: string; gone: boolean } | null>(null);
     // Answered already (on this device): everyone's first.
     const [tab, setTab] = useState<Tab>(() => myAnswer(code) ? "everyone" : "you");
     const [name, setName] = useState(() => myAnswer(code)?.name ?? lastName());
@@ -30,8 +31,7 @@ export default function EventView({code, onNew}: { code: string; onNew: () => vo
     const edited = useRef(false);
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const [copied, setCopied] = useState<string | null>(null);
-    const copiedTimer = useRef(0);
+    const [copied, copy] = useCopied();
     // A phone's share sheet (Messages, Discord, Instagram...); a laptop copies the link.
     const canShare = useMediaQuery("(pointer: coarse)") && typeof navigator.share === "function";
 
@@ -45,8 +45,8 @@ export default function EventView({code, onNew}: { code: string; onNew: () => vo
     }, (err: unknown) => {
         // Shown only while there's no event yet: a refresh that fails keeps the one on screen.
         setFailed(err instanceof ApiError && err.status === 404
-            ? "This event has ended, or the link is wrong."
-            : err instanceof ApiError ? err.message : "Couldn't open the event. Try again.");
+            ? {message: "This event has ended, or the link is wrong.", gone: true}
+            : {message: err instanceof ApiError ? err.message : "Couldn't open the event. Try again.", gone: false});
     }), [code]);
 
     useEffect(() => {
@@ -58,10 +58,7 @@ export default function EventView({code, onNew}: { code: string; onNew: () => vo
             void load();
         };
         document.addEventListener("visibilitychange", onShow);
-        return () => {
-            document.removeEventListener("visibilitychange", onShow);
-            window.clearTimeout(copiedTimer.current);
-        };
+        return () => document.removeEventListener("visibilitychange", onShow);
     }, [load]);
 
     const setSlot = useCallback((key: string, on: boolean) => {
@@ -103,18 +100,17 @@ export default function EventView({code, onNew}: { code: string; onNew: () => vo
         }
     };
 
-    const copy = async (text: string, what: string) => {
-        if (!(await copyText(text))) return;
-        setCopied(what);
-        window.clearTimeout(copiedTimer.current);
-        copiedTimer.current = window.setTimeout(() => setCopied(null), 1500);
-    };
-
     if (!event) {
+        const retry = () => {
+            setFailed(null);
+            void load();
+        };
         return failed ? (
             <div className="rv_gone">
-                <p>{failed}</p>
-                <Button variant="main" start={Plus} onClick={onNew}>Make an event</Button>
+                <p>{failed.message}</p>
+                {failed.gone
+                    ? <Button variant="main" start={Plus} onClick={onNew}>Make an event</Button>
+                    : <Button variant="main" start={RotateCw} onClick={retry}>Try again</Button>}
             </div>
         ) : (
             <div className="rv_gone" aria-label="Opening the event">
@@ -143,7 +139,7 @@ export default function EventView({code, onNew}: { code: string; onNew: () => vo
                     <Button
                         variant={canShare ? "plain" : "main"}
                         start={copied === "link" ? Check : Link}
-                        onClick={() => void copy(url, "link")}
+                        onClick={() => copy("link", url)}
                     >
                         {copied === "link" ? "Copied" : "Copy link"}
                     </Button>
@@ -152,7 +148,7 @@ export default function EventView({code, onNew}: { code: string; onNew: () => vo
                         className="rv_code-btn"
                         end={copied === "code" ? Check : Clipboard}
                         title="Copy the code"
-                        onClick={() => void copy(event.code, "code")}
+                        onClick={() => copy("code", event.code)}
                     >
                         {event.code}
                     </Button>
@@ -161,7 +157,7 @@ export default function EventView({code, onNew}: { code: string; onNew: () => vo
             </header>
 
             {best.length > 0 && (
-                <BestTimes event={event} stretches={best} url={url} copied={copied} onCopy={(text, what) => void copy(text, what)} />
+                <BestTimes event={event} stretches={best} url={url} />
             )}
 
             <div className="rv_tabs" role="tablist">

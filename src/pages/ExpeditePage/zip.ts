@@ -63,7 +63,7 @@ function dosTime(ms: number): { time: number; date: number } {
 function fromDosTime(time: number, date: number): number {
     return Temporal.ZonedDateTime.from({
         timeZone: Temporal.Now.timeZoneId(),
-        year: 1980 + (date >> 9), month: (date >> 5) & 15, day: date & 31,
+        year: 1980 + (date >> 9), month: ((date >> 5) & 15) || 1, day: (date & 31) || 1,
         hour: time >> 11, minute: (time >> 5) & 63, second: (time & 31) * 2,
     }).epochMilliseconds;
 }

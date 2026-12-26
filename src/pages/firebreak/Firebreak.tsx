@@ -3,7 +3,8 @@ import {useLocation, useSearch} from "wouter";
 import {CalendarDays, Check, Copy, Eye, EyeOff, Flame, RotateCcw, Shuffle, Undo2} from "lucide-react";
 import Navbar from "@/components/Nav/Navbar.tsx";
 import Button from "@/components/Button/Button.tsx";
-import {copyText, inField, type IsoDay} from "@/utils.ts";
+import useCopied from "@/hooks/useCopied.ts";
+import {inField, type IsoDay} from "@/utils.ts";
 import {type Board, canSpread, CELLS, count, FIRE, flood, GRASS, ROCK, spread, times, WALL} from "./rules.ts";
 import type {Solution} from "./solver.ts";
 import {dayName, LAUNCH, numberedName} from "./grids.ts";
@@ -225,7 +226,7 @@ function Game({name, start, best, share, link}: {
     const [moving, setMoving] = useState<"spread" | "burn" | null>(null);
     const [myBest, setMyBest] = useState<number | null>(() => readBests()[name] ?? null);
     const [showBest, setShowBest] = useState(false);
-    const [copied, setCopied] = useState(false);
+    const [copied, copy] = useCopied();
 
     const current = steps.at(-1)!;
     const over = !moving && !canSpread(current.board);
@@ -299,13 +300,7 @@ function Game({name, start, best, share, link}: {
     const shown = showBest && bestStep ? bestStep : current;
     const looks = looksOf(shown, over || shown === bestStep);
 
-    const copy = async () => {
-        const text = `${share}: ${saved} saved${best ? ` (best found: ${best.saved})` : ""}\n${link}`;
-        if (await copyText(text)) {
-            setCopied(true);
-            setTimeout(() => setCopied(false), 1500);
-        }
-    };
+    const result = `${share}: ${saved} saved${best ? ` (best found: ${best.saved})` : ""}\n${link}`;
 
     let verdict = "Finding the best…";
     if (best) {
@@ -342,7 +337,7 @@ function Game({name, start, best, share, link}: {
 
                 {over ? (
                     <div className="firebreak_buttons">
-                        <Button variant="main" start={copied ? Check : Copy} onClick={() => void copy()}>
+                        <Button variant="main" start={copied ? Check : Copy} onClick={() => copy("result", result)}>
                             {copied ? "Copied" : "Copy result"}
                         </Button>
                         <Button start={RotateCcw} onClick={restart}>Try again</Button>

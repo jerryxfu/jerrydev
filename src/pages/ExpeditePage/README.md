@@ -70,6 +70,12 @@ ExpeditePage/
 `useLiveRoom`'s (Expedite holds it). The views take callbacks. Transfer engines are plain async functions taking an options object with callbacks and an
 `AbortSignal`, the same shape as `uploadEngine.ts`, on purpose.
 
+**While a transfer is under way** (`transferring` in `Expedite.tsx`), the browser asks before the page goes (`hooks/useLeaveWarning`) and the screen stays on
+(`hooks/useWakeLock`): an upload, its zip and its hash included; the two sides of a direct transfer, from when they connect; a live room's file going up. Not
+while a P2P code waits for someone, which can take hours. The warning comes on a closed or reloaded tab and on another site, in the browser's own words, and
+iOS never asks. Back and the site's own links don't ask: they stop the transfer, as before. A download followed by the page counts as leaving it, so a live
+room's downloads all go through a hidden frame (`downloadLinks`).
+
 ---
 
 ## Pasting
@@ -170,12 +176,12 @@ Headers are flushed immediately so Cloudflare's ~100s time-to-headers limit neve
 
 **Receiving depends on the browser** (`p2pReceiveMode` in `types.ts`):
 
-- **disk**: `"showSaveFilePicker" in window` (Chromium on a computer). Streams to the picked file, no size limit.
+- **disk**: a computer with `"showSaveFilePicker" in window` (Chromium). Streams to the picked file, no size limit.
 - **memory**: other browsers on a computer (Firefox, Safari). No picker, so the file is kept in the tab, up to `P2P_MEMORY_MAX` (1 GB), and saved to the
   downloads once complete, with a Save again button in case the browser didn't (Safari may ask first). The receiver copies the chunks into a Blob every 16 MB,
   so memory stays near the file's size rather than doubling at the end. Bigger drops are refused up front rather than failing at 80%.
 - **none**: phones and tablets, detected as `(pointer: coarse)` (an iPad passes for a Mac otherwise). They pause a page when the screen locks or another app
-  comes up, and iOS closes a tab that holds too much. Chrome on Android has no picker either.
+  comes up, and iOS closes a tab that holds too much. Checked first: Chrome on Android has the picker too, since 132.
 
 **Sending works everywhere**: it only needs `File.slice()`.
 
@@ -228,7 +234,8 @@ for the answer, then 15 s for the channel, and another follows 3 s after one fai
 sender gives up, and the receiver 10 s later. A side that stops on purpose (Cancel, a closed tab, a failure) ends the
 session, and the other side's next attempt finds it gone and stops at once ("The receiver stopped the transfer"). The
 reconnect stream waits through a network that's still down: a browser closes an EventSource for good when it can't
-reach the server at all, so `waitForSignal` opens it again every 3 s, and only the API's `gone` stops it. The constants
+reach the server at all, so `waitForEvent` (this stream's and the sender's first one) opens it again every 3 s, and only the
+API's own events end it. The constants
 and the why are in `p2p/peer.ts` (`STALL_MS`); the loss is `watchLink`, the attempts `reconnect` in `sender.ts` and
 `answerReconnect` in `receiver.ts`.
 
@@ -243,6 +250,7 @@ working for as long as the sender's page waits; a closed tab ends it at once (or
 - The answer on the sender's stream carries its `rev`, and the sender keeps the connection of that offer. It holds two while one is being replaced.
 - A receiver that answers just before a renewal wins: the new offer is refused (409), and the answer to the old one is on the stream.
 - The same offer posted twice under the same `rev` is taken twice, so a lost response is just sent again.
+- After a failure, the sender's "Try again" starts over with the files already picked: a new session, so a new code (`startP2PSend`).
 - A session that ends unanswered all the same (24 hours, or a laptop that slept through a renewal) is followed by a new one, under a new code (`sendP2P`).
 
 Teardown on tab close uses `fetch(..., {keepalive: true})`. `sendBeacon` can't be used because it only issues POSTs. `DELETE /p2p/:code` asks for that side's
@@ -270,7 +278,7 @@ sections defeated the speed calculation and made the two screens disagree.
 ### TURN
 
 Offered from the start on both sides, unless the month's relay quota is spent: then `POST /p2p/turn` mints nothing (403), and the pages gather without it.
-The API checks the quota, not the page: anyone can call the API with the site's Origin header, and the credential is one for everyone, valid 24 hours (one
+The API checks the quota, not the page: anyone can call the API with the site's Origin header, and the credential is one for everyone, valid 48 hours (one
 minted before the cap still works until then). Relay candidates are gathered with the others, and ICE ranks pairs by type (host
 above srflx above relay), so the relay only carries the file when no direct pair answers. The fallback is instant: no failed attempt to wait out, no second
 round. The quota counts relayed bytes, so a transfer that goes direct uses none of it.
@@ -279,7 +287,8 @@ round. The quota counts relayed bytes, so a transfer that goes direct uses none 
 using an ordinary srflx candidate.
 
 Credentials are minted server-side (`config/turn.ts`), cached in-process, and **URLs on port 53 are stripped**: Cloudflare returns alternate ports, browsers
-block 53, and with non-trickle gathering a hanging URL delays the whole SDP and can cost the relay candidates entirely.
+block 53, and with non-trickle gathering a hanging URL delays the whole SDP and can cost the relay candidates entirely. They last 48 hours, Cloudflare's most,
+and are renewed after 24: a page always gets 24 hours or more, which outlasts any transfer (Cloudflare cuts a relayed connection soon after they expire).
 
 `getStats()` reports the pair the data goes through (the transport's `selectedCandidatePairId`; Firefox marks it `selected`), so the UI says whether the
 transfer is actually direct or relayed.

@@ -31,15 +31,6 @@ export function mapLeadName(raw: string, palette: PaletteLike): { label: string;
     return {label: norm, color: palette.defaultText};
 }
 
-export function inferVitalFromMsg(msg: string): "hr" | "spo2" | "bp" | null {
-    const m = msg.toLowerCase();
-    if (m.includes("spo2") || m.includes("spo")) return "spo2";
-    if (m.includes("nibp") || m.includes("bp ") || m.includes("blood pressure")) return "bp";
-    // Treat pulse/pr mentions as HR-related for advisory highlighting
-    if (m.includes("pulse") || /\bpr\b/.test(m) || m.includes("hr") || m.includes("tachy") || m.includes("brady")) return "hr";
-    return null;
-}
-
 export function colorForVital(v: "hr" | "spo2" | "rr" | "pulse", palette: PaletteLike) {
     switch (v) {
         case "hr":
@@ -83,7 +74,8 @@ export function parseCsv(text: string): { sampleHz: number; columns: { name: str
         if (Number.isFinite(d) && d > 0) deltas.push(d);
     }
     const median = deltas.sort((a, b) => a - b)[Math.floor(deltas.length / 2)] ?? 0;
-    const sampleHz = median > 10 ? Math.max(1, Math.round(1000 / median)) : Math.max(1, Math.round(1 / median));
+    // The time column is in milliseconds when its steps are 1 or more (4 for 250 Hz), else in seconds (0.004).
+    const sampleHz = Math.max(1, Math.round((median >= 1 ? 1000 : 1) / median));
     const columns: { name: string; values: Float32Array; yMin: number; yMax: number }[] = [];
     for (let i = 1; i < (rows[0]?.length ?? headerCells.length); i++) {
         const name = headerCells[i] ?? `ch${i + 1}`;
@@ -201,10 +193,6 @@ export function maxOf(arr: ArrayLike<number>) {
         if (Number.isFinite(v) && v > m) m = v;
     }
     return m === -Infinity ? NaN : m;
-}
-
-export function fmt9(value?: number) {
-    return (typeof value === "number" && Number.isFinite(value)) ? value.toFixed(9) : "–";
 }
 
 export function fmt3(value?: number | null) {

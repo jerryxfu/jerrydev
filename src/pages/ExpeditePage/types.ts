@@ -199,6 +199,7 @@ export type P2PReceiveMode = "disk" | "memory" | "none";
 
 export function p2pReceiveMode(): P2PReceiveMode {
     if (typeof window === "undefined") return "none";
-    if ("showSaveFilePicker" in window) return "disk";
-    return window.matchMedia("(pointer: coarse)").matches ? "none" : "memory";
+    // First: Chrome on Android has the picker too.
+    if (window.matchMedia("(pointer: coarse)").matches) return "none";
+    return "showSaveFilePicker" in window ? "disk" : "memory";
 }

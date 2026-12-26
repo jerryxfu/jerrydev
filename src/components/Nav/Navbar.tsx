@@ -263,6 +263,9 @@ export default function Navbar({isHero = false, isShrunk = false, animate = true
             </nav>
 
             <NavDrawer isOpen={isDrawerOpen} onClose={() => setIsDrawerOpen(false)} />
+
+            {/* Where "Skip to content" goes: the page's content comes right after the bar. */}
+            <span id="main" tabIndex={-1} />
         </>
     );
 }

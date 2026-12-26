@@ -1,4 +1,4 @@
-import {type MouseEvent, useRef, useState} from "react";
+import {useRef, useState} from "react";
 import {File, FileText, LoaderCircle, MonitorSmartphone, Terminal, Users} from "lucide-react";
 import Button from "@/components/Button/Button.tsx";
 import Shimmer from "@/components/Shimmer/Shimmer.tsx";
@@ -39,8 +39,6 @@ interface LandingViewProps {
     onRetrieve: () => void;
     // How this browser receives Direct P2P drops: the notice below says so when it's limited (memory) or can't (none).
     p2pMode: P2PReceiveMode;
-    copiedField: string | null;
-    onCopy: (text: string, field: string, e?: MouseEvent) => void;
 }
 
 // What the landing sends: a text, files (uploaded or direct, a tab each on their screen), a live room.
@@ -100,7 +98,7 @@ const SEND_TABS = [
 
 // In Send's folded Terminal section: the tabs (the composer's setting pills, UploadView.scss), the command, and when to
 // use it. Windows' tab first on Windows.
-function SendCommands({copiedField, onCopy}: Pick<LandingViewProps, "copiedField" | "onCopy">) {
+function SendCommands() {
     const [tabId, setTabId] = useState(() => (ON_WINDOWS ? "windows" : "sh"));
     const tab = SEND_TABS.find((t) => t.id === tabId) ?? SEND_TABS[0];
     return (
@@ -119,14 +117,12 @@ function SendCommands({copiedField, onCopy}: Pick<LandingViewProps, "copiedField
                 ))}
             </div>
             <CopyField
+                key={tab.id}
                 value={tab.value}
                 copy={tab.copy}
                 label={`A command to send from a terminal (${tab.label})`}
                 copyLabel="Copy the command"
                 icon={Terminal}
-                field={`curl-${tab.id}`}
-                copiedField={copiedField}
-                onCopy={onCopy}
                 small
             />
             <p className="expedite_terminal-note">{tab.note}</p>
@@ -136,7 +132,7 @@ function SendCommands({copiedField, onCopy}: Pick<LandingViewProps, "copiedField
 
 // After Send's commands, in the same folded section: the line that installs the CLI (the expedite-cli repository), this system's. Not a tab above: one
 // more would leave a tab on a line of its own on most phones.
-function InstallCommand({copiedField, onCopy}: Pick<LandingViewProps, "copiedField" | "onCopy">) {
+function InstallCommand() {
     return (
         <div className="expedite_landing-terminal">
             <p className="expedite_landing-hint">
@@ -147,9 +143,6 @@ function InstallCommand({copiedField, onCopy}: Pick<LandingViewProps, "copiedFie
                 label="The command that installs the Expedite CLI"
                 copyLabel="Copy the command"
                 icon={Terminal}
-                field="curl-install"
-                copiedField={copiedField}
-                onCopy={onCopy}
                 small
             />
         </div>
@@ -198,11 +191,13 @@ function Tile({
 }
 
 export default function LandingView(
-    {onSelect, onDropFile, onPaste, dragging, creatingRoom, code, setCode, error, loading, onRetrieve, p2pMode, copiedField, onCopy}: LandingViewProps
+    {onSelect, onDropFile, onPaste, dragging, creatingRoom, code, setCode, error, loading, onRetrieve, p2pMode}: LandingViewProps
 ) {
     // The code field ready to type or paste in (sending starts with a click on a tile anyway).
     const codeField = useRef<HTMLInputElement>(null);
     useAutoFocus(codeField);
+    // For the button and for Enter: a second lookup while the first is under way would spend another view.
+    const ready = !loading && code.trim().length >= 5;
 
     return (
         <div className="expedite_landing">
@@ -233,8 +228,8 @@ export default function LandingView(
                 {/* Folded: most people send with the tiles, and a command reads as something they'd have to do (Jerry, Nov 2026). */}
                 <div className="expedite_terminal-divided">
                     <Disclosure id="terminal-send" title="Terminal (advanced)" terminal>
-                        <SendCommands copiedField={copiedField} onCopy={onCopy} />
-                        <InstallCommand copiedField={copiedField} onCopy={onCopy} />
+                        <SendCommands />
+                        <InstallCommand />
                     </Disclosure>
                 </div>
             </section>
@@ -252,7 +247,7 @@ export default function LandingView(
                     placeholder="Enter drop code"
                     value={code}
                     onChange={(e) => setCode(toCode(e.target.value))}
-                    onKeyDown={(e) => e.key === "Enter" && onRetrieve()}
+                    onKeyDown={(e) => e.key === "Enter" && ready && onRetrieve()}
                 />
 
                 {error && <p className="expedite_error">{error}</p>}
@@ -261,7 +256,7 @@ export default function LandingView(
                     variant="main"
                     className="expedite_btn-full"
                     onClick={onRetrieve}
-                    disabled={loading || code.trim().length < 5}
+                    disabled={!ready}
                 >
                     {/* Grey while it's disabled, so the shimmer has a lighter band to sweep (a white label wouldn't). */}
                     {loading ? <Shimmer>Resolving...</Shimmer> : "Retrieve"}
@@ -301,9 +296,6 @@ export default function LandingView(
                                 label="A command to get a drop from a terminal"
                                 copyLabel="Copy the command"
                                 icon={Terminal}
-                                field="curl"
-                                copiedField={copiedField}
-                                onCopy={onCopy}
                                 small
                             />
                         </div>

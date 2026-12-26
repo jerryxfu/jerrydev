@@ -1,4 +1,4 @@
-import React, {
+import {
     type CSSProperties,
     type FormEvent,
     type KeyboardEvent,
@@ -44,13 +44,12 @@ import {STATE_LETTER} from "./UploadProgress.tsx";
 import {THUMB_MAX, useCanvasNearScreen} from "./FileStack.tsx";
 import {drawPdfPage} from "../pdfPage.ts";
 import {CAN_READ_CLIPBOARD, readClipboard} from "../paste.ts";
+import useCopied from "@/hooks/useCopied.ts";
 import Shimmer from "@/components/Shimmer/Shimmer.tsx";
 import "./LiveView.scss";
 
 interface LiveViewProps {
     live: LiveRoomState;
-    copiedField: string | null;
-    onCopy: (text: string, field: string, e?: React.MouseEvent) => void;
     /** Back to Expedite's landing: after leaving, or once the room has ended. */
     onExit: () => void;
 }
@@ -139,7 +138,7 @@ function Confirm({label, icon, question, action, onConfirm, iconOnly = false}: {
                     setAsking(false);
                 });
             }}>{action}</Button>
-            <Button onClick={() => setAsking(false)}>Cancel</Button>
+            <Button onClick={() => setAsking(false)} autoFocus>Cancel</Button>
         </span>
     );
 }
@@ -199,7 +198,8 @@ function Composer({onText, onFiles}: { onText: (text: string) => Promise<boolean
         e?.preventDefault();
         if (!text.trim() || busy) return;
         setBusy(true);
-        if (await onText(text)) setText("");
+        // What was typed while it was on its way stays.
+        if (await onText(text)) setText((now) => now.startsWith(text) ? now.slice(text.length) : now);
         setBusy(false);
     };
 
@@ -283,13 +283,13 @@ function PdfPage({url, size, name}: { url: string; size: number; name: string })
     );
 }
 
-function ItemCard({item, mine, fresh, downloaded, progress, copiedField, onCopy, onDownload, onDelete}: {
+function ItemCard({item, mine, fresh, downloaded, progress, onDownload, onDelete}: {
     item: LiveItem; mine: boolean; fresh: boolean; downloaded: boolean; progress: UploadSnapshot | undefined;
-    copiedField: string | null; onCopy: LiveViewProps["onCopy"]; onDownload: () => void; onDelete: () => Promise<boolean>;
+    onDownload: () => void; onDelete: () => Promise<boolean>;
 }) {
     // Your delete under way: the trash spins until the card goes (the room's next list), or comes back if it failed.
     const [deleting, setDeleting] = useState(false);
-    const field = `live-${item.id}`;
+    const [copied, copy] = useCopied();
     const text = item.text?.trim() ?? "";
     const image = item.kind === "file" && item.fileUrl && IMAGE.test(item.mimeType ?? "");
     // Any other finished file: a video's or a sound's player (only its start loads, until it plays), a text file's first
@@ -343,13 +343,22 @@ function ItemCard({item, mine, fresh, downloaded, progress, copiedField, onCopy,
                 <time dateTime={item.createdAt}>{clock(item.createdAt)}</time>
                 {sending && sending.parts.length > 0 && <PartSquares parts={sending.parts} />}
                 {item.kind === "text" && item.text != null && (
-                    <button type="button" className="live_action" onClick={(e) => onCopy(item.text ?? "", field, e)}>
-                        {copiedField === field ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
-                        {copiedField === field ? "Copied" : "Copy"}
+                    <button type="button" className="live_action" data-copied={copied !== null} onClick={() => copy("text", item.text ?? "")}>
+                        {copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />}
+                        {copied ? "Copied" : "Copy"}
                     </button>
                 )}
                 {item.kind === "file" && item.downloadUrl && (
-                    <a className={`live_action${downloaded ? " is-downloaded" : ""}`} href={item.downloadUrl} onClick={onDownload}>
+                    <a
+                        className={`live_action${downloaded ? " is-downloaded" : ""}`} href={item.downloadUrl}
+                        onClick={(e) => {
+                            // As "Download all" does: followed by the page, the link would make the browser ask before
+                            // leaving while a file of yours goes up (useLeaveWarning).
+                            e.preventDefault();
+                            void downloadLinks([e.currentTarget.href]);
+                            onDownload();
+                        }}
+                    >
                         {downloaded ? <Check size={14} aria-hidden /> : <Download size={14} aria-hidden />}
                         {downloaded ? "Download again" : "Download"}
                     </a>
@@ -376,10 +385,9 @@ function ItemCard({item, mine, fresh, downloaded, progress, copiedField, onCopy,
 // Someone's box: their name (and, on a laptop, how many items they have: a phone's tabs say it), then what they sent,
 // the newest first. Yours has the composer, and takes what's dropped. It glows in their colour, and pulses while they're
 // sending a file.
-function Box({member, mine, canRemove, items, live, viewed, counted, hidden, target, copiedField, onCopy}: {
+function Box({member, mine, canRemove, items, live, viewed, counted, hidden, target}: {
     member: LiveMember; mine: boolean; canRemove: boolean; items: LiveItem[]; live: LiveRoomState;
-    viewed: ReadonlySet<string>; counted: boolean; hidden: boolean; target: boolean; copiedField: string | null;
-    onCopy: LiveViewProps["onCopy"];
+    viewed: ReadonlySet<string>; counted: boolean; hidden: boolean; target: boolean;
 }) {
     const busy = items.some((i) => i.status === "pending");
     // Its finished files, the oldest first (the order they came in), and those not downloaded here yet. Which ones are
@@ -447,7 +455,7 @@ function Box({member, mine, canRemove, items, live, viewed, counted, hidden, tar
                             <ItemCard
                                 item={item} mine={mine} fresh={live.fresh.has(item.id) && !viewed.has(item.id)}
                                 downloaded={live.downloaded.has(item.id)} progress={live.uploads[item.id]}
-                                copiedField={copiedField} onCopy={onCopy} onDownload={() => live.markDownloaded([item.id])}
+                                onDownload={() => live.markDownloaded([item.id])}
                                 onDelete={() => live.removeItem(item.id)}
                             />
                         </li>
@@ -464,7 +472,8 @@ function Box({member, mine, canRemove, items, live, viewed, counted, hidden, tar
  * title on a laptop, so the boxes get the room. On a phone, leaving sits at the title's right, as at the bar's end on a
  * laptop, and the rest under it (LiveView.scss). Nothing once the room has closed.
  */
-export function LiveBar({live, copiedField, onCopy, onExit}: LiveViewProps) {
+export function LiveBar({live, onExit}: LiveViewProps) {
+    const [copied, copy] = useCopied();
     const [showQr, setShowQr] = useState(false);
     const {room, members, ownerId, closed} = live;
     if (!room || closed) return null;
@@ -477,12 +486,12 @@ export function LiveBar({live, copiedField, onCopy, onExit}: LiveViewProps) {
     return (
         <div className="live_bar">
             <div className="live_bar-rest">
-                <button type="button" className="live_code" onClick={(e) => onCopy(room.code, "live-code", e)} title="Copy the code">
+                <button type="button" className="live_code" data-copied={copied === "code"} onClick={() => copy("code", room.code)} title="Copy the code">
                     {room.code}
-                    {copiedField === "live-code" ? <Check size={16} aria-hidden /> : <Clipboard size={16} aria-hidden />}
+                    {copied === "code" ? <Check size={16} aria-hidden /> : <Clipboard size={16} aria-hidden />}
                 </button>
-                <Button start={copiedField === "live-link" ? Check : Link} onClick={(e) => onCopy(link, "live-link", e)}>
-                    {copiedField === "live-link" ? "Copied" : "Copy link"}
+                <Button start={copied === "link" ? Check : Link} data-copied={copied === "link"} onClick={() => copy("link", link)}>
+                    {copied === "link" ? "Copied" : "Copy link"}
                 </Button>
                 <Button start={QrCode} aria-label="QR code of the room's link" title="QR code" aria-expanded={showQr}
                         onClick={() => setShowQr(!showQr)} />
@@ -524,7 +533,7 @@ export function LiveBar({live, copiedField, onCopy, onExit}: LiveViewProps) {
  * by side or in a grid (the bar's layout buttons), each scrolling on its own; on a phone, one at a time, a tab per name. Files dropped anywhere on the page
  * (Expedite takes them) go into your box, which shows where they land while one is dragged over (`dragging`).
  */
-export default function LiveView({live, copiedField, onCopy, onExit, dragging}: LiveViewProps & { dragging: boolean }) {
+export default function LiveView({live, onExit, dragging}: LiveViewProps & { dragging: boolean }) {
     const {room, members, ownerId, items, closed} = live;
     const wide = useMediaQuery("(min-width: 900px)");
     // On a phone, whose box is shown (null: yours), and the items already seen in each: for the tabs' dots, and so that a
@@ -636,7 +645,6 @@ export default function LiveView({live, copiedField, onCopy, onExit, dragging}: 
                             key={m.id} member={m} mine={m.id === meId} canRemove={isOwner && m.id !== meId}
                             items={byMember.get(m.id) ?? []} live={live} viewed={viewed} counted={wide}
                             hidden={!wide && m.id !== (shownTab ?? meId)} target={m.id === meId && dragging}
-                            copiedField={copiedField} onCopy={onCopy}
                         />
                     ))}
                     {ordered.length === 1 && (

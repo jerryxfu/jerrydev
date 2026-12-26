@@ -1,5 +1,5 @@
 import {PAGE_HEADS, PAGES} from "@/head.ts";
-import {menuGroups, type NavItem, type NavLink} from "@/components/Nav/nav.config.ts";
+import {menuGroups} from "@/components/Nav/nav.config.ts";
 import {projects, type Project} from "@/pages/HomePage/Projects/projects.ts";
 import {projectAnchor} from "@/pages/HomePage/Projects/Projects.tsx";
 import {isReadable, listedPosts, type Post} from "@/pages/BlogPage/posts.tsx";
@@ -111,7 +111,7 @@ const friendItems = (): Item[] => friendList.map((friend) => ({
 
 // The drawer's links to other sites (GitHub, the CV) and Contact's, once each.
 const linkItems = (): Item[] => {
-    const drawer = menuGroups.flat().filter((item: NavItem): item is NavLink => item.type === "link" && !!item.external);
+    const drawer = menuGroups.flat().filter((item) => item.external);
     const all = [
         ...drawer.map((link) => ({title: link.label, href: link.href, detail: link.href.replace(/^https:\/\/|\/$/g, ""), words: link.words})),
         ...medias.map((media) => ({title: media.title, href: media.url, detail: media.username, words: undefined})),

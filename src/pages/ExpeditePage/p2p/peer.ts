@@ -322,23 +322,22 @@ export async function postSignal<T>(pairing: Pairing, path: string, body: unknow
     return {status: res.status, data: res.ok ? json?.data as T : null};
 }
 
-export type SignalEvent =
-    | { kind: "offer" | "answer"; round: number; sdp: string }
-    | { kind: "gone" };
-
 /**
- * One event from the API's reconnect stream: for the receiver, the next round's offer (above `round`); for the sender,
- * the answer to `round`; `gone` once the session is over (the other side ended it). Until then, or until `signal` aborts.
+ * One event from an API stream (EventSource): the first of `events` to come, as its function makes it from the event's
+ * data. Waits until then, or until `signal` aborts.
  *
- * Through a network that's still down too: a stream that can't reach the server at all (a laptop between two Wi-Fi
- * networks) closes for good, as EventSource does when no connection can be made, so it's opened again every
- * OFFLINE_RETRY_MS. Only the API's `gone` ends the wait early: a closed stream once read as gone made the side whose
- * network was changing give up at once.
+ * Through a network that's down too: a stream that can't reach the server at all (a laptop between two Wi-Fi networks),
+ * or that gets an error for an answer, closes for good, so it's opened again every OFFLINE_RETRY_MS. Only the API's own
+ * events end the wait: a closed stream once read as gone made the side whose network was changing give up at once.
+ * `onDown` hears about each drop.
  */
-export function waitForSignal(pairing: Pairing, round: number, signal: AbortSignal): Promise<SignalEvent> {
+export function waitForEvent<T>(
+    url: string,
+    events: Record<string, (data: Record<string, unknown>) => T>,
+    signal: AbortSignal,
+    onDown?: () => void
+): Promise<T> {
     return new Promise((resolve, reject) => {
-        const {apiBaseUrl, code, token} = pairing;
-        const url = `${apiBaseUrl}/expedite/p2p/${code}/reconnect/events?token=${encodeURIComponent(token)}&round=${round}`;
         let source: EventSource | null = null;
         let retry = 0;
 
@@ -346,10 +345,6 @@ export function waitForSignal(pairing: Pairing, round: number, signal: AbortSign
             source?.close();
             window.clearTimeout(retry);
             signal.removeEventListener("abort", onAbort);
-        };
-        const finish = (event: SignalEvent): void => {
-            cleanup();
-            resolve(event);
         };
         const onAbort = (): void => {
             cleanup();
@@ -359,21 +354,16 @@ export function waitForSignal(pairing: Pairing, round: number, signal: AbortSign
         const open = (): void => {
             const stream = new EventSource(url);
             source = stream;
-            for (const kind of ["offer", "answer"] as const) {
-                stream.addEventListener(kind, (ev) => {
-                    try {
-                        const data = JSON.parse((ev as MessageEvent<string>).data);
-                        finish({kind, round: data.round as number, sdp: data[kind] as string});
-                    } catch {
-                        // Malformed: the round times out and the next one goes.
-                    }
+            for (const [name, read] of Object.entries(events)) {
+                stream.addEventListener(name, (ev) => {
+                    cleanup();
+                    resolve(read(JSON.parse((ev as MessageEvent<string>).data)));
                 });
             }
-            stream.addEventListener("gone", () => finish({kind: "gone"}));
             stream.onerror = () => {
-                if (stream.readyState !== EventSource.CLOSED) return;
-                stream.close();
-                retry = window.setTimeout(open, OFFLINE_RETRY_MS);
+                onDown?.();
+                // Otherwise the browser is already trying again.
+                if (stream.readyState === EventSource.CLOSED) retry = window.setTimeout(open, OFFLINE_RETRY_MS);
             };
         };
 
@@ -386,24 +376,21 @@ export function waitForSignal(pairing: Pairing, round: number, signal: AbortSign
     });
 }
 
-/** Resolve after `ms`, or reject on abort. */
-export function sleep(ms: number, signal: AbortSignal): Promise<void> {
-    return new Promise((resolve, reject) => {
-        const done = (): void => {
-            signal.removeEventListener("abort", onAbort);
-            resolve();
-        };
-        const onAbort = (): void => {
-            window.clearTimeout(timer);
-            reject(new DOMException("Cancelled", "AbortError"));
-        };
-        if (signal.aborted) {
-            onAbort();
-            return;
-        }
-        const timer = window.setTimeout(done, ms);
-        signal.addEventListener("abort", onAbort, {once: true});
-    });
+export type SignalEvent =
+    | { kind: "offer" | "answer"; round: number; sdp: string }
+    | { kind: "gone" };
+
+/**
+ * One event from the API's reconnect stream: for the receiver, the next round's offer (above `round`); for the sender,
+ * the answer to `round`; `gone` once the session is over (the other side ended it).
+ */
+export function waitForSignal({apiBaseUrl, code, token}: Pairing, round: number, signal: AbortSignal): Promise<SignalEvent> {
+    const url = `${apiBaseUrl}/expedite/p2p/${code}/reconnect/events?token=${encodeURIComponent(token)}&round=${round}`;
+    return waitForEvent<SignalEvent>(url, {
+        offer: (data) => ({kind: "offer", round: data.round as number, sdp: data.offer as string}),
+        answer: (data) => ({kind: "answer", round: data.round as number, sdp: data.answer as string}),
+        gone: () => ({kind: "gone"}),
+    }, signal);
 }
 
 /** Count local candidates by type straight out of the SDP. */

@@ -62,6 +62,7 @@ export default function FileZone({files, onFiles, open, onOpen, limit, disabled 
                 type="file"
                 hidden
                 disabled={disabled}
+                onClick={(e) => e.stopPropagation()} // or the zone's click opens the files' picker instead
                 onChange={(e) => {
                     add(fromInput(e.target.files));
                     e.target.value = "";
@@ -108,7 +109,7 @@ export default function FileZone({files, onFiles, open, onOpen, limit, disabled 
             <FileStack
                 rows={rows}
                 open={open}
-                onOpen={onOpen}
+                onOpen={files.length > 1 ? onOpen : null}
                 action={(row) => (
                     <button
                         type="button"

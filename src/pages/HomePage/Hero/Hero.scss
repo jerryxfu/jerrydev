@@ -59,12 +59,6 @@
     }
 }
 
-.hero_title-mask {
-    overflow: hidden;
-    display: inline-block;
-    vertical-align: top;
-}
-
 .hero_subtitle {
     font-weight: 400;
     font-size: 2.25rem;
@@ -80,23 +74,6 @@
 
     @media screen and (max-width: 480px) {
         font-size: var(--fs-xl);
-    }
-}
-
-.hero_hero-text {
-    font-size: 7rem;
-
-    overflow: hidden;
-    line-height: 6rem;
-
-    @media screen and (max-width: 1024px) {
-        line-height: 5rem;
-        font-size: 6rem;
-    }
-
-    @media screen and (max-width: 480px) {
-        line-height: 4.20rem;
-        font-size: 5rem;
     }
 }
 

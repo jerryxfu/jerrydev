@@ -1,5 +1,5 @@
 import {type P2PSnapshot, type P2PStatus} from "../types.ts";
-import {formatBytes} from "../utils.ts";
+import {formatBytes, sleep} from "../utils.ts";
 import {
     BUFFER_HIGH,
     BUFFER_LOW,
@@ -26,13 +26,13 @@ import {
     refreshPair,
     resolveChunkSize,
     SessionGone,
-    sleep,
     SNAPSHOT_INTERVAL_MS,
     throwIfAborted,
     totalCandidates,
     trackStatus,
     waitForDrain,
     waitForGathering,
+    waitForEvent,
     waitForSignal,
     watchIce,
     watchLink,
@@ -351,59 +351,18 @@ type AnswerResult =
     | { kind: "expired" }
     | { kind: "gone" };
 
-/**
- * Hold the SSE stream open until the server reports an answer, expiry, or a
- * vanished session. EventSource reconnects on its own after a transport blip,
- * so a network error is surfaced as a detail line rather than a failure.
- */
+/** Hold the SSE stream open until the server reports an answer, expiry, or a vanished session. */
 function waitForAnswer(
     apiBaseUrl: string,
     code: string,
     signal: AbortSignal,
     onDetail: (detail: string) => void
 ): Promise<AnswerResult> {
-    return new Promise((resolve, reject) => {
-        const source = new EventSource(`${apiBaseUrl}/expedite/p2p/${code}/events`);
-
-        const finish = (result: AnswerResult): void => {
-            cleanup();
-            resolve(result);
-        };
-        const cleanup = (): void => {
-            source.close();
-            signal.removeEventListener("abort", onAbort);
-        };
-        const onAbort = (): void => {
-            cleanup();
-            reject(new DOMException("Cancelled", "AbortError"));
-        };
-
-        if (signal.aborted) {
-            onAbort();
-            return;
-        }
-        signal.addEventListener("abort", onAbort);
-
-        source.addEventListener("answer", (ev) => {
-            try {
-                const data = JSON.parse((ev as MessageEvent<string>).data);
-                finish({kind: "answer", answer: data.answer as string, rev: (data.rev as number | undefined) ?? 0});
-            } catch {
-                cleanup();
-                reject(new P2PError("Something went wrong while connecting. Try again.", "Malformed answer on the signalling stream."));
-            }
-        });
-
-        source.addEventListener("expired", () => finish({kind: "expired"}));
-        source.addEventListener("gone", () => finish({kind: "gone"}));
-
-        source.onerror = () => {
-            // readyState CONNECTING means the browser is already retrying.
-            if (source.readyState === EventSource.CONNECTING) {
-                onDetail(`code ${code} live · signalling stream reconnecting`);
-            }
-        };
-    });
+    return waitForEvent<AnswerResult>(`${apiBaseUrl}/expedite/p2p/${code}/events`, {
+        answer: (data) => ({kind: "answer", answer: data.answer as string, rev: (data.rev as number | undefined) ?? 0}),
+        expired: () => ({kind: "expired"}),
+        gone: () => ({kind: "gone"}),
+    }, signal, () => onDetail(`code ${code} live · signalling stream reconnecting`));
 }
 
 // --- Reconnecting ---

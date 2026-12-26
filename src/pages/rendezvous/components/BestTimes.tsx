@@ -1,5 +1,6 @@
 import {Check, Copy} from "lucide-react";
 import Button from "@/components/Button/Button.tsx";
+import useCopied from "@/hooks/useCopied.ts";
 import {type EventMeta, PARTS} from "../types.ts";
 import {discordText, type Stretch, summaryText, whoText} from "../best.ts";
 import {formatDateShort, slotKey} from "../utils.ts";
@@ -10,8 +11,6 @@ interface BestTimesProps {
     event: EventMeta;
     stretches: Stretch[];
     url: string;
-    copied: string | null;
-    onCopy: (text: string, what: string) => void;
 }
 
 // When, as the grid says it: the viewer's time, the event's in parentheses when the clocks differ.
@@ -29,18 +28,19 @@ function When({event, s}: { event: EventMeta; s: Stretch }) {
 }
 
 /** The few best times, and a copy of them to paste back in the chat. */
-export default function BestTimes({event, stretches, url, copied, onCopy}: BestTimesProps) {
+export default function BestTimes({event, stretches, url}: BestTimesProps) {
+    const [copied, copy] = useCopied();
     const timed = typeof event.granularity === "number";
     return (
         <section className="rv_card rv_best">
             <div className="rv_best-head">
                 <p className="rv_label">Best times</p>
                 <div className="rv_row">
-                    <Button start={copied === "best" ? Check : Copy} onClick={() => onCopy(summaryText(event, stretches, url), "best")}>
+                    <Button start={copied === "best" ? Check : Copy} onClick={() => copy("best", summaryText(event, stretches, url))}>
                         {copied === "best" ? "Copied" : "Copy"}
                     </Button>
                     {timed && (
-                        <Button start={copied === "discord" ? Check : Copy} onClick={() => onCopy(discordText(event, stretches, url), "discord")}>
+                        <Button start={copied === "discord" ? Check : Copy} onClick={() => copy("discord", discordText(event, stretches, url))}>
                             {copied === "discord" ? "Copied" : "Copy for Discord"}
                         </Button>
                     )}

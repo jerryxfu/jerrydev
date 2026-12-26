@@ -14,7 +14,6 @@ import PaletteHost from "./components/Palette/PaletteHost.tsx";
 import lazyPage from "./lazyPage.ts";
 
 const LazyExpedite = lazyPage(() => import("./pages/ExpeditePage/Expedite.tsx"));
-const LazyElementsPage = lazyPage(() => import("./pages/ElementsPage/ElementsPage.tsx"));
 const LazySuperIcu = lazyPage(() => import("./pages/supericu/SuperICU.tsx"));
 const LazyScheduler = lazyPage(() => import("./pages/scheduler/Scheduler.tsx"));
 const LazyRendezvous = lazyPage(() => import("./pages/rendezvous/Rendezvous.tsx"));
@@ -77,16 +76,53 @@ const renderLazy = (element: ReactNode) => (
     </Suspense>
 );
 
-// Client-side navigation preserves scroll position, so a route change would
-// otherwise land you partway down the new page. Skipped when the URL carries a
-// hash, since that navigation is a full reload whose whole point is to scroll
-// somewhere other than the top.
+function sectionInAddress(): string {
+    const hash = window.location.hash.slice(1);
+    try {
+        return decodeURIComponent(hash);
+    } catch {
+        return hash; // a stray "%"
+    }
+}
+
+// The page Back or Forward is going to: the browser puts that one back where it was. (A click on a section's link is a
+// popstate too, with the page's own path.)
+let returningTo: string | null = null;
+window.addEventListener("popstate", () => {
+    returningTo = window.location.pathname;
+});
+
+// Client-side navigation preserves scroll position, so a route change would otherwise land you partway down the new page:
+// it starts at its top, or at the section its address names (/#projects). The browser can't go to that one itself: it
+// looks for it as the page loads, before anything is drawn.
 function ScrollToTop() {
     const [pathname] = useLocation();
 
     useEffect(() => {
-        if (window.location.hash) return;
-        window.scrollTo({top: 0, left: 0, behavior: "instant"});
+        const returning = returningTo === pathname;
+        returningTo = null;
+        const id = sectionInAddress();
+        if (id && returning) return;
+        if (!id) {
+            window.scrollTo({top: 0, left: 0, behavior: "instant"});
+            return;
+        }
+        const go = (): boolean => {
+            const section = document.getElementById(id);
+            section?.scrollIntoView({behavior: "instant"});
+            return section !== null;
+        };
+        if (go()) return;
+        // The page's chunk is still loading. A few seconds at most: past that, it would move someone who's reading.
+        const watch = new MutationObserver(() => {
+            if (go()) watch.disconnect();
+        });
+        watch.observe(document.body, {childList: true, subtree: true});
+        const timer = window.setTimeout(() => watch.disconnect(), 5000);
+        return () => {
+            watch.disconnect();
+            window.clearTimeout(timer);
+        };
     }, [pathname]);
 
     return null;
@@ -168,7 +204,6 @@ root.render(
                     <Route path="/firebreak">{renderLazy(<LazyFirebreak />)}</Route>
                     <Route path="/style">{renderLazy(<LazyStyle />)}</Route>
                     <Route path="/supericu">{renderLazy(<LazySuperIcu />)}</Route>
-                    <Route path="/elements">{renderLazy(<LazyElementsPage />)}</Route>
                     <Route><NotFoundPage /></Route>
                 </Switch>
             </ThemeProvider>

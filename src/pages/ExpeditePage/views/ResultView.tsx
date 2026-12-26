@@ -1,4 +1,4 @@
-import React, {type ReactNode, useMemo, useRef, useState} from "react";
+import {type ReactNode, useMemo, useRef, useState} from "react";
 import {flushSync} from "react-dom";
 import {Check, CircleCheck, CircleX, Clipboard, Download, File, FileText, Fingerprint, Link, Terminal, Trash2} from "lucide-react";
 import Button from "@/components/Button/Button.tsx";
@@ -11,12 +11,11 @@ import Disclosure from "./Disclosure.tsx";
 import {isZip, urlSource} from "../zip.ts";
 import {isLanguage, languageLabel} from "../highlight.ts";
 import {characterCount, wordStats} from "./TextStats.tsx";
+import useCopied from "@/hooks/useCopied.ts";
 import "./ResultView.scss";
 
 interface ResultViewProps {
     result: DropMeta;
-    copiedField: string | null;
-    onCopy: (text: string, field: string, e?: React.MouseEvent) => void;
     error: string | null;
     /** The last copy checked against the drop's SHA-256. */
     downloadCheck: DownloadCheck | null;
@@ -49,19 +48,16 @@ function typeOf(name: string, mimeType?: string): string {
 }
 
 // A value with a small button after it that copies it: the file's name, the SHA-256 (`className`: its monospace).
-function Copyable({value, field, title, className, copiedField, onCopy}: {
-    value: string;
-    field: string;
-    title: string;
-    className?: string;
-    copiedField: string | null;
-    onCopy: ResultViewProps["onCopy"];
-}) {
+function Copyable({value, title, className}: { value: string; title: string; className?: string }) {
+    const [copied, copy] = useCopied();
     return (
         <span className={`expedite_meta-copyable${className ? ` ${className}` : ""}`}>
             {value}
-            <button type="button" className="expedite_meta-copy" title={title} aria-label={title} onClick={(e) => onCopy(value, field, e)}>
-                {copiedField === field ? <Check size={13} /> : <Clipboard size={13} />}
+            <button
+                type="button" className="expedite_meta-copy" title={title} aria-label={title}
+                data-copied={copied !== null} onClick={() => copy("value", value)}
+            >
+                {copied ? <Check size={13} /> : <Clipboard size={13} />}
             </button>
         </span>
     );
@@ -83,8 +79,9 @@ function Detail({label, children}: { label: string; children: ReactNode }) {
  * from the preview as it loads: lines, dimensions, duration.
  */
 export default function ResultView(
-    {result, copiedField, onCopy, error, downloadCheck, onDownload, onCheckCopy, onDelete}: ResultViewProps,
+    {result, error, downloadCheck, onDownload, onCheckCopy, onDelete}: ResultViewProps,
 ) {
+    const [copied, copy] = useCopied();
     const [info, setInfo] = useState<PreviewInfo>({});
     // A zip: its files, read from the drop's link a few KB at a time; how many, once read.
     const zip = useMemo(
@@ -127,10 +124,7 @@ export default function ResultView(
         <dl>
             {result.sha256 && (
                 <Detail label="SHA-256">
-                    <Copyable
-                        value={result.sha256} field="sha256" title="Copy the SHA-256" className="expedite_meta-hash"
-                        copiedField={copiedField} onCopy={onCopy}
-                    />
+                    <Copyable value={result.sha256} title="Copy the SHA-256" className="expedite_meta-hash" />
                     {/* The downloaded copy, picked from the device, checked against the hash: the page never
                         sees the download, which the browser's own downloader saves. A click while it checks
                         picks another copy. */}
@@ -163,9 +157,6 @@ export default function ResultView(
                         label="A command to get the drop from a terminal"
                         copyLabel="Copy the command"
                         icon={Terminal}
-                        field="curl"
-                        copiedField={copiedField}
-                        onCopy={onCopy}
                         small
                     />
                     {result.maxViews != null && <span className="expedite_meta-check">Each run counts as a view.</span>}
@@ -178,10 +169,11 @@ export default function ResultView(
     const copyButton = content && (
         <Button
             variant={isText ? "main" : "plain"}
-            start={copiedField === "content" ? Check : Clipboard}
-            onClick={(e) => onCopy(content, "content", e)}
+            start={copied === "content" ? Check : Clipboard}
+            data-copied={copied === "content"}
+            onClick={() => copy("content", content)}
         >
-            {copiedField === "content" ? "Copied" : "Copy text"}
+            {copied === "content" ? "Copied" : "Copy text"}
         </Button>
     );
     const downloadButton = (
@@ -225,10 +217,7 @@ export default function ResultView(
             {!isText && (
                 <div className="expedite_received-file">
                     {result.fileName && (
-                        <Copyable
-                            value={result.fileName} field="name" title="Copy the name" className="expedite_received-name"
-                            copiedField={copiedField} onCopy={onCopy}
-                        />
+                        <Copyable value={result.fileName} title="Copy the name" className="expedite_received-name" />
                     )}
                     <span className="expedite_received-about">
                         {describeType(result.fileName ?? "", result.mimeType)} · {shortSize(result.size)}
@@ -273,17 +262,19 @@ export default function ResultView(
                         {/* The code, to pass on: a click copies it, as the Live room's does. */}
                         <Button
                             className="expedite_code-btn"
-                            end={copiedField === "code" ? Check : Clipboard}
+                            end={copied === "code" ? Check : Clipboard}
                             title="Copy the code"
-                            onClick={(e) => onCopy(result.code, "code", e)}
+                            data-copied={copied === "code"}
+                            onClick={() => copy("code", result.code)}
                         >
                             {result.code}
                         </Button>
                         <Button
-                            start={copiedField === "link" ? Check : Link}
-                            onClick={(e) => onCopy(getDropUrl(result.code), "link", e)}
+                            start={copied === "link" ? Check : Link}
+                            data-copied={copied === "link"}
+                            onClick={() => copy("link", getDropUrl(result.code))}
                         >
-                            {copiedField === "link" ? "Copied" : "Link"}
+                            {copied === "link" ? "Copied" : "Link"}
                         </Button>
                         <Button
                             ref={trash}

@@ -27,28 +27,23 @@ const DOTS = ["primary", "secondary", "accent"];
 
 const hex2 = (n: number) => Math.round(n).toString(16).padStart(2, "0");
 
-// A variable's value as hex. index.scss writes them as rgba(), and the two faintest texts as a share of text-2
-// (color-mix with transparent), which the browser hands back with text-2 already in: those get the share as alpha.
-function toHex(value: string): { hex: string; share?: number } | null {
-    const rgb = /rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+))?/.exec(value);
-    if (!rgb) return null;
-    const [r, g, b] = [rgb[1], rgb[2], rgb[3]].map(Number) as [number, number, number];
-    let alpha = rgb[4] === undefined ? 1 : Number(rgb[4]);
-    let share: number | undefined;
-    if (value.trim().startsWith("color-mix")) {
-        const pct = /\)\s*([\d.]+)%/.exec(value);
-        if (pct) share = Number(pct[1]);
-        alpha *= (share ?? 100) / 100;
-    }
-    const hex = `#${hex2(r)}${hex2(g)}${hex2(b)}${alpha < 1 ? hex2(alpha * 255) : ""}`;
-    return {hex, share};
+// A colour as the browser computed it, as hex: "rgb(52, 52, 52)", or "color(srgb 0.2 0.2 0.2 / 0.69)" for the two
+// faintest texts, a share of text-2 (color-mix with transparent), which comes out as the alpha.
+function toHex(computed: string): { hex: string; share?: number } | null {
+    const [r, g, b, alpha = 1] = (computed.match(/[\d.]+/g) ?? []).map(Number);
+    if (r === undefined || g === undefined || b === undefined) return null;
+    const mixed = computed.startsWith("color(");
+    const scale = mixed ? 255 : 1;
+    const hex = `#${hex2(r * scale)}${hex2(g * scale)}${hex2(b * scale)}${alpha < 1 ? hex2(alpha * 255) : ""}`;
+    return {hex, share: mixed ? Math.round(alpha * 100) : undefined};
 }
 
 const schemeOf = (theme: Theme) => (isDarkTheme(theme) ? "dark" : "light");
 
 type Value = { hex: string; share?: number } | null;
 
-// Every theme's colours as hex, read from a bare element that carries each theme in turn.
+// Every theme's colours as hex, read from a bare element that carries each theme in turn. Each one is put on it as its
+// text colour: a variable's own text isn't always what index.scss says, as the build rewrites rgba() to hex.
 function readThemes(): Record<Theme, Record<string, Value>> {
     const probe = document.createElement("div");
     document.body.append(probe);
@@ -56,8 +51,10 @@ function readThemes(): Record<Theme, Record<string, Value>> {
     for (const theme of THEMES) {
         probe.dataset.theme = theme;
         const style = getComputedStyle(probe);
-        all[theme] = Object.fromEntries(GROUPS.flatMap((group) => group.names)
-            .map((name) => [name, toHex(style.getPropertyValue(`--${name}`))]));
+        all[theme] = Object.fromEntries(GROUPS.flatMap((group) => group.names).map((name) => {
+            probe.style.color = `var(--${name})`;
+            return [name, toHex(style.color)];
+        }));
     }
     probe.remove();
     return all;

@@ -2,6 +2,7 @@ import {Suspense} from "react";
 import {Link} from "wouter";
 import "./Blog.scss";
 import "./BlogFeed.scss";
+import ErrorBoundary from "@/components/ErrorBoundary.tsx";
 import SectionTitle from "../../../components/SectionTitle/SectionTitle.tsx";
 import useLatestPost from "@/hooks/useLatestPost.ts";
 import lazyPage from "@/lazyPage.ts";
@@ -40,16 +41,19 @@ export default function Blog() {
                     </Link>
                 </div>
 
-                <div className="blog-section_feed">
-                    <span className="text-label blog-section_feed-label">Recent posts</span>
-                    <Suspense fallback={
-                                   <ol className="blogfeed_skeleton" aria-hidden="true">
-                                      {Array.from({length: SKELETON_ROWS}, (_, i) => <li key={i} />)}
-                                  </ol>
-                              }>
-                        <BlogFeed />
-                    </Suspense>
-                </div>
+                {/* The home page does without its feed when it can't load: only this place stays empty. */}
+                <ErrorBoundary fallback={null}>
+                    <div className="blog-section_feed">
+                        <span className="text-label blog-section_feed-label">Recent posts</span>
+                        <Suspense fallback={
+                            <ol className="blogfeed_skeleton" aria-hidden="true">
+                                {Array.from({length: SKELETON_ROWS}, (_, i) => <li key={i} />)}
+                            </ol>
+                        }>
+                            <BlogFeed />
+                        </Suspense>
+                    </div>
+                </ErrorBoundary>
             </div>
         </div>
     );

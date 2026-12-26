@@ -7,14 +7,13 @@ export default function NotFoundPage() {
     return (
         <div className="notfound">
             <Navbar isShrunk={true} />
+            <div className="nav-spacer" />
 
-            <main id="main" className="notfound_content">
+            <main className="notfound_content">
                 <h1>HTTP status code 404 — Page not found; it's probably your fault.</h1>
                 <a href="/">&rsaquo; Return to main page</a>
             </main>
-            <div className="notfound_footer">
-                <Footer />
-            </div>
+            <Footer />
         </div>
     );
 };

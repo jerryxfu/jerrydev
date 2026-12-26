@@ -6,7 +6,8 @@ import {useLocation, useSearch} from "wouter";
 import Navbar from "@/components/Nav/Navbar.tsx";
 import Button from "@/components/Button/Button.tsx";
 import useAutoFocus from "@/hooks/useAutoFocus.ts";
-import {copyText, fromNow} from "@/utils.ts";
+import useCopied, {useFlash} from "@/hooks/useCopied.ts";
+import {fromNow} from "@/utils.ts";
 import {ApiError, deleteLink, getLink, getStats, makeLink, renewLink} from "./api.ts";
 import {saveLabelImage} from "./labelImage.ts";
 import {forgetLink, keepLink, type MyLink, readLinks} from "./links.ts";
@@ -50,27 +51,6 @@ function ago(at: string): string {
 // What the API says of a link in the list: its visits, and when it was made.
 type Facts = { visits: number; createdAt: string };
 
-// A button's key that says it worked, for a moment.
-function useFlash(): [string | null, (key: string) => void] {
-    const [shown, setShown] = useState<string | null>(null);
-    const flash = (key: string) => {
-        setShown(key);
-        window.setTimeout(() => setShown((now) => (now === key ? null : now)), 1500);
-    };
-    return [shown, flash];
-}
-
-// Copy, which says so for a moment once it's really copied.
-function useCopied(): [string | null, (key: string, text: string) => void] {
-    const [copied, flash] = useFlash();
-    const copy = (key: string, text: string) => {
-        void copyText(text).then((ok) => {
-            if (ok) flash(key);
-        });
-    };
-    return [copied, copy];
-}
-
 // The form: the long link, a name for the short one (or none: a random code), how long it lasts.
 function MakeForm({asked, onMade}: { asked: string; onMade: (name: string, link: MyLink) => void }) {
     const [url, setUrl] = useState(asked);
@@ -112,7 +92,6 @@ function MakeForm({asked, onMade}: { asked: string; onMade: (name: string, link:
                     spellCheck={false}
                     placeholder="Paste a long link"
                     aria-label="The long link"
-                    maxLength={2000}
                     value={url}
                     onChange={(e) => setUrl(e.target.value)}
                 />

@@ -1,9 +1,9 @@
-import React from "react";
 import {Check, Clipboard, Link, Terminal} from "lucide-react";
 import {QRCodeSVG} from "qrcode.react";
 import Button from "@/components/Button/Button.tsx";
 import {getCurlCommand, getDropUrl, timeUntil, when} from "../utils.ts";
 import CopyField from "./CopyField.tsx";
+import useCopied from "@/hooks/useCopied.ts";
 import useMediaQuery from "../../../hooks/useMediaQuery.ts";
 import "./CreatedView.scss";
 
@@ -19,12 +19,11 @@ export interface CreatedInfo {
 interface CreatedViewProps {
     code: string;
     info: CreatedInfo | null;
-    copiedField: string | null;
-    onCopy: (text: string, field: string, e?: React.MouseEvent) => void;
     onDone: () => void;
 }
 
-export default function CreatedView({code, info, copiedField, onCopy, onDone}: CreatedViewProps) {
+export default function CreatedView({code, info, onDone}: CreatedViewProps) {
+    const [copied, copy] = useCopied();
     // A pointer that hovers clicks; a finger taps.
     const verb = useMediaQuery("(hover: hover)") ? "Click" : "Tap";
 
@@ -32,21 +31,18 @@ export default function CreatedView({code, info, copiedField, onCopy, onDone}: C
         <div className="expedite_created">
             <div className="expedite_created-share">
                 <p className="text-small">Your drop code</p>
-                <button className="expedite_code-display" onClick={(e) => onCopy(code, "code", e)}>
+                <button className="expedite_code-display" data-copied={copied !== null} onClick={() => copy("code", code)}>
                     <span className="expedite_code-text">{code}</span>
-                    {copiedField === "code" ? <Check size={18} /> : <Clipboard size={18} />}
+                    {copied ? <Check size={18} /> : <Clipboard size={18} />}
                 </button>
                 <p className="text-small">
-                    {copiedField === "code" ? "Copied!" : `${verb} to copy the code`}
+                    {copied ? "Copied!" : `${verb} to copy the code`}
                 </p>
                 <CopyField
                     value={getDropUrl(code)}
                     label="The drop's link"
                     copyLabel="Copy the link"
                     icon={Link}
-                    field="link"
-                    copiedField={copiedField}
-                    onCopy={onCopy}
                 />
                 {info && (
                     <CopyField
@@ -54,9 +50,6 @@ export default function CreatedView({code, info, copiedField, onCopy, onDone}: C
                         label="A command to get the drop from a terminal"
                         copyLabel="Copy the command"
                         icon={Terminal}
-                        field="curl"
-                        copiedField={copiedField}
-                        onCopy={onCopy}
                         small
                     />
                 )}

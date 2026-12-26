@@ -1,5 +1,6 @@
-import React, {type ReactNode} from "react";
+import type {ReactNode} from "react";
 import {Check, type LucideIcon} from "lucide-react";
+import useCopied from "@/hooks/useCopied.ts";
 import "./CopyField.scss";
 
 // A command's links and its placeholders (<file>, <command>, <code>), each in a span of its own, for its colour.
@@ -19,19 +20,15 @@ interface CopyFieldProps {
     label: string;
     copyLabel: string;
     icon: LucideIcon;
-    // Which copy this is: the button shows a check while copiedField names it.
-    field: string;
-    copiedField: string | null;
-    onCopy: (text: string, field: string, e?: React.MouseEvent) => void;
     // A command: in the commands' face and in colour, as compact as the text around it.
     small?: boolean;
 }
 
 /** A read-only field with a button on its side that copies it: a drop's link, a curl command. */
 export default function CopyField(
-    {value, copy = value, label, copyLabel, icon: Icon, field, copiedField, onCopy, small}: CopyFieldProps
+    {value, copy: text = value, label, copyLabel, icon: Icon, small}: CopyFieldProps
 ) {
-    const copied = copiedField === field;
+    const [copied, copy] = useCopied();
     const size = small ? 13 : 14;
     return (
         <div
@@ -57,7 +54,8 @@ export default function CopyField(
             <button
                 className="expedite_copy-field-btn"
                 aria-label={copied ? "Copied" : copyLabel}
-                onClick={(e) => onCopy(copy, field, e)}
+                data-copied={copied !== null}
+                onClick={() => copy("field", text)}
             >
                 {copied ? <Check size={size} /> : <Icon size={size} />}
             </button>

@@ -1,6 +1,7 @@
 import {useEffect, useRef, useState} from "react";
 import {Maximize, Volume2, VolumeX} from "lucide-react";
 import Button from "@/components/Button/Button.tsx";
+import useWakeLock from "@/hooks/useWakeLock.ts";
 import useShortcuts from "../useShortcuts.ts";
 import {drawPattern, frameCounter, type Frames} from "./pattern.ts";
 import "./SyncPattern.scss";
@@ -113,27 +114,7 @@ export default function SyncPattern() {
 
     useEffect(() => () => void audioRef.current?.close(), []);
 
-    // The screen stays awake while the pattern runs (a laptop on a projector would dim it). The browser lets go of the
-    // lock when the tab is hidden, so it's asked for again on the way back.
-    useEffect(() => {
-        if (!running || !("wakeLock" in navigator)) return;
-        let lock: WakeLockSentinel | null = null;
-        let done = false;
-        const ask = () => {
-            if (document.visibilityState !== "visible") return;
-            navigator.wakeLock.request("screen").then((got) => {
-                if (done) void got.release();
-                else lock = got;
-            }).catch(() => undefined); // refused (low battery, a setting): the screen may sleep
-        };
-        ask();
-        document.addEventListener("visibilitychange", ask);
-        return () => {
-            done = true;
-            document.removeEventListener("visibilitychange", ask);
-            void lock?.release();
-        };
-    }, [running]);
+    useWakeLock(running);
 
     // The browser lets a page make sound only from an AudioContext made on a click or a key, so it's made on Start or on
     // unmute. Closing it cuts a beep already set, so it's closed on Stop, on mute and on leaving the tool.

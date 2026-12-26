@@ -42,8 +42,8 @@ export type SweepRendererOptions = {
     initialized: boolean;
     vitalsRef: RefObject<Vitals>;
     heartbeatRef: RefObject<boolean>;
-    externalTimeSec?: number;
     onValue?: (key: string, val: number | null, raw?: number | null) => void;
+    /** When the CSV started playing, on performance.now()'s clock: the vitals read the same one, so both stay in step. */
     timeEpochMs?: number | null;
 };
 
@@ -64,7 +64,7 @@ type Sweep = {
 
 // --- Hook ---
 export function useSweepRenderer(opts: SweepRendererOptions) {
-    const {channels, canvasRefs, showSeconds, initialized, vitalsRef, heartbeatRef, externalTimeSec, onValue, timeEpochMs} = opts;
+    const {channels, canvasRefs, showSeconds, initialized, vitalsRef, heartbeatRef, onValue, timeEpochMs} = opts;
 
     useEffect(() => {
         const localObservers: ResizeObserver[] = [];
@@ -121,16 +121,13 @@ export function useSweepRenderer(opts: SweepRendererOptions) {
 
         let tSec = 0;
         let lastTs = performance.now();
-        const baseCsvSec = (typeof externalTimeSec === "number") ? externalTimeSec : 0;
-        let wallAccumCsvSec = 0;
         let rafId: number;
 
         // --- Main render loop (rAF) ---
         const tick = (now: number) => {
             const elapsedSecWall = Math.max(0, Math.min(0.1, (now - lastTs) / 1000)); // cap at 100ms to handle tab-switch
             lastTs = now;
-            wallAccumCsvSec += elapsedSecWall;
-            const playCsvSec = baseCsvSec + wallAccumCsvSec;
+            const playCsvSec = (now - (timeEpochMs ?? now)) / 1000;
 
             if (!initialized) {
                 sweeps.forEach(s => s?.clearAll());
@@ -229,8 +226,6 @@ export function useSweepRenderer(opts: SweepRendererOptions) {
             cancelAnimationFrame(rafId);
             localObservers.forEach(r => r.disconnect());
         };
-        // do not include externalTimeSec in deps — we only capture its initial value
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [channels, canvasRefs, showSeconds, initialized, vitalsRef, heartbeatRef, onValue, timeEpochMs]);
 }
 

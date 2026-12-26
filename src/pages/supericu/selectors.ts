@@ -112,10 +112,11 @@ export function toAdditionalVitals(params: {
     vitalsCsv: ParsedVitalsCsv | null;
     csvElapsedSec: number;
     disp: DisplayVitals;
+    rows: RowDef[];
     palette: Palette;
     bpLevel: AlarmLevelOrNull;
 }): AdditionalVital[] {
-    const {mode, vitalsCsv, csvElapsedSec, disp, palette, bpLevel} = params;
+    const {mode, vitalsCsv, csvElapsedSec, disp, rows, palette, bpLevel} = params;
     const vitals: AdditionalVital[] = [];
 
     if (disp.bpSys !== "-?-" && disp.bpDia !== "-?-") {
@@ -130,7 +131,10 @@ export function toAdditionalVitals(params: {
 
     if (mode === "csv" && vitalsCsv) {
         const cur = pickVitalsAtTime(vitalsCsv, csvElapsedSec);
-        const used = new Set(["HR", "%SpO2", "SpO2", "RESP", "RR", "NBP SYS", "NBP DIAS", "NIBP SYS", "NIBP DIAS", "PULSE", "PR", "Pulse Rate"]);
+        // Shown already: the pressure above, and the vitals that have a wave to sit beside. Without that wave (a vitals
+        // file alone, an ECG with no pleth), they're listed here like the others.
+        const beside = {hr: ["HR", "PULSE", "PR", "Pulse Rate"], spo2: ["%SpO2", "SpO2"], rr: ["RESP", "RR"]};
+        const used = new Set(["NBP SYS", "NBP DIAS", "NIBP SYS", "NIBP DIAS", ...rows.flatMap(r => (r.showVital ? beside[r.showVital] : []))]);
         for (const c of vitalsCsv.columns) {
             if (used.has(c.name)) continue;
             const v = cur.extra.get(c.name);

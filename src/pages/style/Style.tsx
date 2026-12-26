@@ -1,9 +1,9 @@
-import {type CSSProperties, Fragment, type ReactNode, useEffect, useRef, useState} from "react";
+import {type CSSProperties, Fragment, type ReactNode, useRef} from "react";
 import {Check, Copy, Download, Link, PaintBucket} from "lucide-react";
 import Navbar from "@/components/Nav/Navbar.tsx";
 import Rise from "@/components/SectionTitle/Rise.tsx";
 import Button from "@/components/Button/Button.tsx";
-import {copyText} from "@/utils.ts";
+import useCopied from "@/hooks/useCopied.ts";
 import original from "@/assets/favicon.jpeg";
 import {asCss, COLOURS, inkFor, NEUTRALS} from "./palette.ts";
 import {press, useArrival} from "./swatches.ts";
@@ -64,21 +64,6 @@ const IDEAS = [
     {title: "The small stuff", line: "A number that rolls instead of jumping. A button that says it copied. A colour that reads in every theme. Few notice them, and that's fine."},
 ];
 
-// Copies a text and says so for a moment, by key.
-function useCopied(): [string | null, (key: string, text: string) => void] {
-    const [copied, setCopied] = useState<string | null>(null);
-    const timer = useRef<number>(undefined);
-    const copy = (key: string, text: string) => {
-        void copyText(text).then((done) => {
-            if (!done) return;
-            setCopied(key);
-            window.clearTimeout(timer.current);
-            timer.current = window.setTimeout(() => setCopied(null), 1400);
-        });
-    };
-    return [copied, copy];
-}
-
 function Swatch({name, hex, copied, onCopy}: { name: string; hex: string; copied: boolean; onCopy: () => void }) {
     return (
         <button type="button" className="style_swatch" style={{background: hex, color: inkFor(hex)}} data-hex={hex}
@@ -118,11 +103,6 @@ export default function Style() {
     const page = useRef<HTMLDivElement>(null);
     const paint = usePaint(page);
 
-    // Opened at a section (/style#colours): the page comes in after the browser looked for it, so it goes there itself,
-    // at once as the browser's own jump does (the site's smooth scrolling is for moves on a page).
-    useEffect(() => {
-        document.getElementById(decodeURIComponent(window.location.hash.slice(1)))?.scrollIntoView({behavior: "instant"});
-    }, []);
     return (
         <div className="style" ref={page} data-painting={paint.painting ? "" : undefined}
              style={paint.painting ? {"--paint-cursor": paintCursor(paint.colour)} as CSSProperties : undefined}>

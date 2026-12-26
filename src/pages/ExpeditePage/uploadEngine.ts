@@ -1,26 +1,37 @@
 import {type DropMeta, type DropSettings, type PartProgress, type UploadSnapshot} from "./types.ts";
+import {sleep} from "./utils.ts";
 
 const CONCURRENCY = 4;
 const MAX_ATTEMPTS = 3;
-const BACKOFF_MS = [2000, 5000, 10000];
+// The wait before the 2nd attempt, then before the 3rd.
+const BACKOFF_MS = [2000, 5000];
+// Offline, an attempt waits for the network this long first.
+const OFFLINE_WAIT_MS = 30_000;
 
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/** The wait after a failed attempt (the 1st, the 2nd): for the network, if it's gone, then the backoff. Rejects on abort. */
+async function beforeRetry(attempt: number, signal: AbortSignal): Promise<void> {
+    if (!navigator.onLine) {
+        const online = new Promise((resolve) => window.addEventListener("online", resolve, {once: true, signal}));
+        await Promise.race([online, sleep(OFFLINE_WAIT_MS, signal)]);
+    }
+    await sleep(BACKOFF_MS[attempt - 1]!, signal);
+}
 
-// Resolve when back online (or after maxMs) to gives brief-disconnect recovery
-function waitForOnline(maxMs: number): Promise<void> {
-    if (navigator.onLine) return Promise.resolve();
-    return new Promise((resolve) => {
-        let done = false;
-        const finish = () => {
-            if (done) return;
-            done = true;
-            window.removeEventListener("online", finish);
-            clearTimeout(timer);
-            resolve();
-        };
-        const timer = setTimeout(finish, maxMs);
-        window.addEventListener("online", finish);
-    });
+/**
+ * The call that ends an upload, tried again when no answer came or the API failed (a 5xx): the file is all there by
+ * then, and one dropped connection must not cost it. The API answers a second one as it did the first.
+ */
+export async function fetchComplete(url: string, init: RequestInit & { signal: AbortSignal }): Promise<Response> {
+    for (let attempt = 1; ; attempt++) {
+        const last = attempt === MAX_ATTEMPTS;
+        try {
+            const res = await fetch(url, init);
+            if (res.status < 500 || last) return res;
+        } catch (err) {
+            if (last || init.signal.aborted) throw err;
+        }
+        await beforeRetry(attempt, init.signal);
+    }
 }
 
 // PUT a blob to a presigned URL with upload-progress; resolves with the part's ETag
@@ -72,14 +83,14 @@ async function abortUpload(apiBaseUrl: string, code: string): Promise<void> {
 }
 
 async function finalize(
-    apiBaseUrl: string, code: string,
+    apiBaseUrl: string, {code, token}: { code: string; token?: string },
     parts: { partNumber: number; etag: string }[],
     settings: DropSettings, sha256: string | null, signal: AbortSignal
 ): Promise<DropMeta> {
-    const res = await fetch(`${apiBaseUrl}/expedite/drop/file/complete`, {
+    const res = await fetchComplete(`${apiBaseUrl}/expedite/drop/file/complete`, {
         method: "POST",
         headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({code, parts, ttlMs: settings.ttlMs, ...(sha256 ? {sha256} : {})}),
+        body: JSON.stringify({code, token, parts, ttlMs: settings.ttlMs, ...(sha256 ? {sha256} : {})}),
         signal
     });
     // Null when the answer isn't the API's JSON (a proxy's error page).
@@ -138,7 +149,7 @@ export async function uploadFile(
 
     try {
         const parts = await putToR2(file, data, onProgress, signal);
-        return await finalize(apiBaseUrl, code, parts, settings, hash ? await hash() : null, signal);
+        return await finalize(apiBaseUrl, data, parts, settings, hash ? await hash() : null, signal);
     } catch (err) {
         // Any failure or cancellation: tell the server to abort + free the reservation
         await abortUpload(apiBaseUrl, code);
@@ -152,9 +163,9 @@ export type UploadPlan =
     | { mode: "multipart"; partSize: number; partUrls: { partNumber: number; url: string }[] };
 
 /**
- * Puts a file into R2 by the API's signed links: a file drop's, or a live room's file. Resolves with the parts' ETags
- * in order, which the API needs to finish a multipart upload (none for a single PUT). Telling the API it's done, or
- * that it was given up, is the caller's.
+ * Puts a file into R2 by the API's signed links: a file drop's, or a live room's file. A single PUT goes as an upload of
+ * one part, retried like any other. Resolves with the parts' ETags in order, which the API needs to finish a multipart
+ * upload (it ignores a single PUT's). Telling the API it's done, or that it was given up, is the caller's.
  */
 export async function putToR2(
     file: File,
@@ -162,7 +173,14 @@ export async function putToR2(
     onProgress: (s: UploadSnapshot) => void,
     signal: AbortSignal
 ): Promise<{ partNumber: number; etag: string }[]> {
-    const contentType = file.type || "application/octet-stream";
+    const {partSize, partUrls, contentType} = plan.mode === "multipart"
+        ? {...plan, contentType: null}
+        // Its link is signed for the file's type; a part's has none.
+        : {
+            partSize: file.size,
+            partUrls: [{partNumber: 1, url: plan.uploadUrl}],
+            contentType: file.type || "application/octet-stream"
+        };
 
     // progress plumbing
     const parts: PartProgress[] = [];
@@ -179,23 +197,6 @@ export async function putToR2(
         });
     };
 
-    if (plan.mode === "single") {
-        const only: PartProgress = {partNumber: 1, state: "uploading", loaded: 0, total: file.size};
-        parts.push(only);
-        emit(true);
-        await putWithProgress(plan.uploadUrl, file, contentType,
-            (loaded) => {
-                only.loaded = loaded;
-                emit();
-            }, signal);
-        only.loaded = file.size;
-        only.state = "done";
-        emit(true);
-        return [];
-    }
-
-    // multipart
-    const {partSize, partUrls} = plan;
     const etags = new Map<number, string>();
     // Stops every part: the caller's cancel, or a part that failed for good (the others would go on sending, unseen, to
     // an upload the caller is about to give up).
@@ -222,7 +223,7 @@ export async function putToR2(
                 p.state = "uploading";
                 p.loaded = 0;
                 emit(true);
-                const etag = await putWithProgress(pu.url, blob, null,
+                const etag = await putWithProgress(pu.url, blob, contentType,
                     (loaded) => {
                         p.loaded = loaded;
                         emit();
@@ -242,8 +243,7 @@ export async function putToR2(
                 p.state = "retrying";
                 p.loaded = 0;
                 emit(true);
-                if (!navigator.onLine) await waitForOnline(30_000);
-                await sleep(BACKOFF_MS[attempt - 1] ?? 10_000);
+                await beforeRetry(attempt, upload);
             }
         }
     };

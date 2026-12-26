@@ -1,11 +1,11 @@
 import {apiBaseUrl} from "../../main.tsx";
 import {dropPath} from "./page.ts";
 
-// Always one decimal place
 // The shimmer's rest between two sweeps, in seconds, on a line that can stay for minutes (a file going up, a direct
 // transfer waiting for the other side or under way): longer than a short wait's 0.4 s, so it doesn't nag (Jerry).
 export const LONG_WAIT_PAUSE = 1.2;
 
+// Always one decimal place.
 export function formatBytes(bytes: number): string {
     if (!bytes || bytes <= 0) return "0.0 B";
     const k = 1024;
@@ -102,4 +102,24 @@ export function formatEta(secs: number): string {
     const whole = Math.ceil(secs);
     if (whole < 60) return `${whole}s`;
     return `${Math.floor(whole / 60)}m ${whole % 60}s`;
+}
+
+/** Resolve after `ms`, or reject on abort. */
+export function sleep(ms: number, signal: AbortSignal): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const done = (): void => {
+            signal.removeEventListener("abort", onAbort);
+            resolve();
+        };
+        const onAbort = (): void => {
+            window.clearTimeout(timer);
+            reject(new DOMException("Cancelled", "AbortError"));
+        };
+        if (signal.aborted) {
+            onAbort();
+            return;
+        }
+        const timer = window.setTimeout(done, ms);
+        signal.addEventListener("abort", onAbort, {once: true});
+    });
 }

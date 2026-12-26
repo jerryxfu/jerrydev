@@ -16,7 +16,7 @@ interface Props {
 
 const SPEED_WINDOW_MS = 3000;
 
-type Sample = { t: number; loaded: number };
+type Moment = { t: number; snapshot: UploadSnapshot };
 type Dir = "up" | "down" | "flat";
 
 // Also a live room's part squares (LiveView).
@@ -24,81 +24,63 @@ export const STATE_LETTER: Record<PartState, string> = {
     queued: "Q", uploading: "U", done: "D", retrying: "R", failed: "F"
 };
 
-function speedFrom(samples: Sample[], now: number): number {
-    const cut = now - SPEED_WINDOW_MS;
-    const win = samples.filter((s) => s.t >= cut);
-    const first = win[0];
-    const last = win.at(-1);
-    // Two samples minimum; the index guards also narrow both away from undefined.
-    if (win.length < 2 || !first || !last) return 0;
-    const dt = (last.t - first.t) / 1000;
-    if (dt <= 0) return 0;
-    return Math.max(0, (last.loaded - first.loaded) / dt);
+// Bytes a second from the first of these moments to the last: the file's, or a part's, as `bytes` reads them.
+function speedOver(moments: Moment[], bytes: (snapshot: UploadSnapshot) => number): number {
+    const first = moments[0];
+    const last = moments.at(-1);
+    if (!first || !last || last.t <= first.t) return 0;
+    return Math.max(0, (bytes(last.snapshot) - bytes(first.snapshot)) / ((last.t - first.t) / 1000));
 }
 
 export default function UploadProgress({snapshot, hashProgress, onSkipHash}: Props) {
-    // refs survive renders without retriggering effects
-    const snapRef = useRef<UploadSnapshot>(snapshot);
-    const overallSamples = useRef<Sample[]>([]);
-    const partSamples = useRef<Map<number, Sample[]>>(new Map());
-    const prevStates = useRef<Map<number, PartState>>(new Map());
-    const prevSpeeds = useRef<Map<number, number>>(new Map());
-    const tickRef = useRef(0);
-
+    // The last few seconds' snapshots, the newest last: all the speeds are read from them.
+    const recent = useRef<Moment[]>([]);
     const [flashing, setFlashing] = useState<Set<number>>(new Set());
     const [stats, setStats] = useState<{
         overallSpeed: number; eta: number; tick: number;
         parts: Map<number, { speed: number; dir: Dir }>;
     }>({overallSpeed: 0, eta: Infinity, tick: 0, parts: new Map()});
 
-    // record samples + detect status changes for flashing
+    // A snapshot more, and those too old for the speeds dropped. A part whose state changed flashes.
     useEffect(() => {
-        snapRef.current = snapshot;
         const t = Date.now();
-        overallSamples.current.push({t, loaded: snapshot.uploadedBytes});
+        const before = recent.current.at(-1)?.snapshot;
+        recent.current = [...recent.current.filter((m) => m.t >= t - SPEED_WINDOW_MS), {t, snapshot}];
 
-        for (const p of snapshot.parts) {
-            let arr = partSamples.current.get(p.partNumber);
-            if (!arr) {
-                arr = [];
-                partSamples.current.set(p.partNumber, arr);
-            }
-            arr.push({t, loaded: p.loaded});
-
-            const prev = prevStates.current.get(p.partNumber);
-            if (prev && prev !== p.state) {
-                setFlashing((s) => new Set(s).add(p.partNumber));
-                window.setTimeout(() => {
-                    setFlashing((s) => {
-                        const next = new Set(s);
-                        next.delete(p.partNumber);
-                        return next;
-                    });
-                }, 600);
-            }
-            prevStates.current.set(p.partNumber, p.state);
+        const changed = snapshot.parts.filter((p, i) => before && before.parts[i]?.state !== p.state);
+        for (const {partNumber} of changed) {
+            setFlashing((s) => new Set(s).add(partNumber));
+            window.setTimeout(() => {
+                setFlashing((s) => {
+                    const next = new Set(s);
+                    next.delete(partNumber);
+                    return next;
+                });
+            }, 600);
         }
     }, [snapshot]);
 
     // recompute displayed speeds (ticker cadence, readable flashes)
     useEffect(() => {
         const id = window.setInterval(() => {
-            const snap = snapRef.current;
-            const now = Date.now();
-            const overallSpeed = speedFrom(overallSamples.current, now);
-            const remaining = snap.totalBytes - snap.uploadedBytes;
-            const eta = overallSpeed > 0 ? remaining / overallSpeed : Infinity;
+            const latest = recent.current.at(-1)?.snapshot;
+            if (!latest) return;
+            // Again, as nothing new may have come since (a stalled upload): its speed falls to nothing.
+            const cut = Date.now() - SPEED_WINDOW_MS;
+            const moments = recent.current.filter((m) => m.t >= cut);
+            const overallSpeed = speedOver(moments, (s) => s.uploadedBytes);
+            const speeds = latest.parts.map((_, i) => speedOver(moments, (s) => s.parts[i]?.loaded ?? 0));
 
-            const parts = new Map<number, { speed: number; dir: Dir }>();
-            for (const p of snap.parts) {
-                const speed = speedFrom(partSamples.current.get(p.partNumber) ?? [], now);
-                const prev = prevSpeeds.current.get(p.partNumber) ?? 0;
-                const dir: Dir = speed > prev * 1.03 ? "up" : speed < prev * 0.97 ? "down" : "flat";
-                prevSpeeds.current.set(p.partNumber, speed);
-                parts.set(p.partNumber, {speed, dir});
-            }
-            tickRef.current += 1;
-            setStats({overallSpeed, eta, parts, tick: tickRef.current});
+            setStats((last) => ({
+                overallSpeed,
+                eta: overallSpeed > 0 ? (latest.totalBytes - latest.uploadedBytes) / overallSpeed : Infinity,
+                tick: last.tick + 1,
+                parts: new Map(latest.parts.map(({partNumber}, i) => {
+                    const speed = speeds[i] ?? 0;
+                    const before = last.parts.get(partNumber)?.speed ?? 0;
+                    return [partNumber, {speed, dir: speed > before * 1.03 ? "up" : speed < before * 0.97 ? "down" : "flat"}];
+                })),
+            }));
         }, 500); // refresh rate
         return () => window.clearInterval(id);
     }, []);

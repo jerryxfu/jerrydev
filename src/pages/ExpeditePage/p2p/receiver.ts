@@ -1,4 +1,5 @@
 import {type P2PSnapshot, type P2PStatus} from "../types.ts";
+import {sleep} from "../utils.ts";
 import {
     buildIceServers,
     CHANNEL_TIMEOUT_MS,
@@ -23,7 +24,6 @@ import {
     ROUND_TIMEOUT_MS,
     SessionGone,
     type SignalEvent,
-    sleep,
     SNAPSHOT_INTERVAL_MS,
     throwIfAborted,
     totalCandidates,

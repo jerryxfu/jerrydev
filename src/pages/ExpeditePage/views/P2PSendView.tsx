@@ -1,10 +1,10 @@
-import React from "react";
-import {Check, Clipboard, Link} from "lucide-react";
+import {Check, Clipboard, Link, RotateCw} from "lucide-react";
 import Button from "@/components/Button/Button.tsx";
 import {type P2PSnapshot, type P2PStatus} from "../types.ts";
 import {formatBytes, getDropUrl} from "../utils.ts";
 import P2PProgress from "./P2PProgress.tsx";
 import CopyField from "./CopyField.tsx";
+import useCopied from "@/hooks/useCopied.ts";
 import Shimmer from "@/components/Shimmer/Shimmer.tsx";
 import {type PickedFile, stackLabel, stackSize} from "../files.ts";
 import "./P2PSendView.scss";
@@ -18,9 +18,9 @@ interface P2PSendViewProps {
     status: P2PStatus;
     snapshot: P2PSnapshot | null;
     error: string | null;
-    copiedField: string | null;
-    onCopy: (text: string, field: string, e?: React.MouseEvent) => void;
     onCancel: () => void;
+    /** After a failure: the same files, under a new code. */
+    onRetry: () => void;
 }
 
 /**
@@ -28,18 +28,24 @@ interface P2PSendViewProps {
  * files, what Direct does, Get a code) is the files' screen's Direct tab, in UploadView.
  */
 export default function P2PSendView(
-    {files, preparing, code, status, snapshot, error, copiedField, onCopy, onCancel}: P2PSendViewProps
+    {files, preparing, code, status, snapshot, error, onCancel, onRetry}: P2PSendViewProps
 ) {
+    const [copied, copy] = useCopied();
     const transferring = status.phase === "transferring" || status.phase === "connected";
+    const failed = status.phase === "failed"; // the session is over, and its code with it
+    // Failed before it had a code, there's nothing to say of it.
+    const note = failed ? code && "The code no longer works. Trying again will make a new one."
+        : status.phase === "done" ? "Transfer complete. The code no longer works."
+            : "Keep this tab open. Closing it will stop the transfer and invalidate the code.";
 
     return (
         <div className="expedite_p2p-send">
-            {code && !transferring && status.phase !== "done" && (
+            {code && !transferring && !failed && status.phase !== "done" && (
                 <div className="expedite_p2p-code-block">
                     <p className="text-small">Your code</p>
-                    <button className="expedite_code-display" onClick={(e) => onCopy(code, "code", e)}>
+                    <button className="expedite_code-display" data-copied={copied !== null} onClick={() => copy("code", code)}>
                         <span className="expedite_code-text">{code}</span>
-                        {copiedField === "code" ? <Check size={18} /> : <Clipboard size={18} />}
+                        {copied ? <Check size={18} /> : <Clipboard size={18} />}
                     </button>
 
                     <CopyField
@@ -47,9 +53,6 @@ export default function P2PSendView(
                         label="The drop's link"
                         copyLabel="Copy the link"
                         icon={Link}
-                        field="link"
-                        copiedField={copiedField}
-                        onCopy={onCopy}
                     />
                 </div>
             )}
@@ -76,13 +79,10 @@ export default function P2PSendView(
                 >
                     {status.phase === "done" ? "Done" : "Cancel"}
                 </Button>
+                {failed && <Button variant="main" start={RotateCw} onClick={onRetry}>Try again</Button>}
             </div>
 
-            <p className="expedite_p2p-standby">
-                {status.phase === "done"
-                    ? "Transfer complete. The code no longer works."
-                    : "Keep this tab open. Closing it will stop the transfer and invalidate the code."}
-            </p>
+            {note && <p className="expedite_p2p-standby">{note}</p>}
         </div>
     );
 }

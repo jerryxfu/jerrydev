@@ -340,33 +340,6 @@
     color: var(--text-3);
 }
 
-// The preview proper: the one entry the CV opens on, read off the same array the cards render from.
-.experience_cv-latest {
-    margin-top: 0.9rem;
-    padding: 0.6rem 0.7rem;
-    border-left: 2px solid var(--border-da);
-    background-color: var(--surface);
-}
-
-.experience_cv-latest-title {
-    margin: 0.2rem 0 0;
-    font-size: var(--fs-base);
-    font-weight: 500;
-    color: var(--text-strong);
-}
-
-.experience_cv-latest-role {
-    margin: 0;
-    font-size: var(--fs-sm);
-    color: var(--text-3);
-}
-
-.experience_cv-latest-date {
-    margin: 0.15rem 0 0;
-    font-size: var(--fs-xs);
-    color: var(--text-5);
-}
-
 // Contents, not achievements: these name the CV's sections so the reader knows what opening it costs
 // them. Dashes rather than bullets, to stay in the same hairline register as the rest of the panel.
 .experience_cv-contents {

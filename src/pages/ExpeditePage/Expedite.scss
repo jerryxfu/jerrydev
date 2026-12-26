@@ -250,7 +250,8 @@
 }
 
 // --- Shared buttons ---
-.expedite_btn--success {
+// A copy button, green while it says it copied (useCopied).
+[data-copied="true"] {
     border-color: color-mix(in srgb, var(--success) 80%, transparent) !important;
     background: color-mix(in srgb, var(--success) 9%, transparent) !important;
     transition: border-color 0.15s, background 0.15s;

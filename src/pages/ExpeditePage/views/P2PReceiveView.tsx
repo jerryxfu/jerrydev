@@ -156,13 +156,15 @@ export default function P2PReceiveView(
                         </Button>
                     </div>
 
-                    <p className="expedite_p2p-standby">
-                        {status.phase !== "done"
-                            ? "Keep this tab open. If you cancel, what arrived so far is lost."
-                            : inMemory
-                                ? "The file was saved to your downloads. If it didn't start, save it again. It's gone once you leave this page."
-                                : "File was written to the location you chose."}
-                    </p>
+                    {status.phase !== "failed" && (
+                        <p className="expedite_p2p-standby">
+                            {status.phase !== "done"
+                                ? "Keep this tab open. If you cancel, what arrived so far is lost."
+                                : inMemory
+                                    ? "The file was saved to your downloads. If it didn't start, save it again. It's gone once you leave this page."
+                                    : "File was written to the location you chose."}
+                        </p>
+                    )}
 
                     {status.phase === "done" && zip && <ZipStack source={zip} />}
                 </>

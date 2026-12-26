@@ -7,7 +7,7 @@ export function formatDate(iso: IsoDay): string {
     const date = Temporal.PlainDate.from(iso);
     const pad = (n: number) => String(n).padStart(2, "0");
     const days = date.until(Temporal.Now.plainDateISO()).days;
-    return `${pad(date.day)}-${pad(date.month)}-${date.year} (${days} days ago)`;
+    return `${pad(date.day)}-${pad(date.month)}-${date.year} (${days} ${days === 1 ? "day" : "days"} ago)`;
 }
 
 // A text's characters as a reader sees them (graphemes): not UTF-16 units, which cut an emoji in two (half of one shows

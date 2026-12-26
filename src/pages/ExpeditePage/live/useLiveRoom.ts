@@ -44,6 +44,8 @@ export function useLiveRoom() {
     // Your files going up, by item id: their parts and bytes sent. Kept once the bytes are up, so the card doesn't drop
     // to "Sending..." before the item shows complete, and then until the room closes here (unused by then).
     const [uploads, setUploads] = useState<Record<string, UploadSnapshot>>({});
+    // How many of your files are going up right now.
+    const [sendingCount, setSendingCount] = useState(0);
     // Items that came in while the room was open, not in its first list: shown arriving.
     const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set());
     // The files downloaded here, by item id: their cards say "Download again", and "Download new" leaves them. Kept with
@@ -256,6 +258,7 @@ export function useLiveRoom() {
             }
             const controller = new AbortController();
             sending.current.add(controller);
+            setSendingCount((n) => n + 1);
             let id: string | null = null;
             api.sendFile(room.code, token, file,
                 (itemId) => {
@@ -279,6 +282,7 @@ export function useLiveRoom() {
                 })
                 .finally(() => {
                     sending.current.delete(controller);
+                    setSendingCount((n) => n - 1);
                     if (id) sendingById.current.delete(id);
                 });
         }
@@ -360,7 +364,7 @@ export function useLiveRoom() {
     };
 
     return {
-        room, members, ownerId, items, uploads, fresh, downloaded, layout, closed, lost, error,
+        room, members, ownerId, items, uploads, sendingCount, fresh, downloaded, layout, closed, lost, error,
         create, join, close, reconnect, postText, postFiles, removeItem, markDownloaded, pickLayout, renameMe, removePerson, leave,
     };
 }

@@ -1,6 +1,6 @@
 import {apiBaseUrl} from "../../../main.tsx";
 import type {LiveItem, LiveMember, LiveRoom, UploadSnapshot} from "../types.ts";
-import {putToR2, type UploadPlan} from "../uploadEngine.ts";
+import {fetchComplete, putToR2, type UploadPlan} from "../uploadEngine.ts";
 
 // A live room's calls to the API (routes/expedite/live.ts there). Plain functions, as the transfer engines are; the
 // room's state is useLiveRoom's, your seats are in seats.ts.
@@ -22,6 +22,10 @@ async function call<T>(
         signal,
         keepalive,
     });
+    return answer<T>(res);
+}
+
+async function answer<T>(res: Response): Promise<T> {
     const json = await res.json().catch(() => null);
     if (!res.ok) throw new Error(json?.error?.message || `The room didn't answer (${res.status})`);
     return json?.data as T;
@@ -67,7 +71,13 @@ export async function sendFile(
     onStart(plan.id);
     try {
         const parts = await putToR2(file, plan, onProgress, signal);
-        await call(`/${code}/items/${plan.id}/complete`, {method: "POST", token, body: {parts}, signal});
+        const res = await fetchComplete(`${apiBaseUrl}/expedite/live/${code}/items/${plan.id}/complete`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json", "X-Live-Token": token},
+            body: JSON.stringify({parts}),
+            signal,
+        });
+        await answer(res);
     } catch (err) {
         void deleteItem(code, token, plan.id, true).catch(() => undefined);
         throw err;

@@ -55,12 +55,6 @@ export function sampleTemplate(tpl: number[], phaseIdx: number, spb: number) {
     return v0 + (v1 - v0) * frac;
 }
 
-// Map sample rate to horizontal advance so the sweep fills the window in `showSeconds`.
-export function computeDxPerSample(canvasWidthPx: number, showSeconds: number, sampleHz: number) {
-    if (sampleHz <= 0 || showSeconds <= 0) return 0;
-    return canvasWidthPx / (showSeconds * sampleHz);
-}
-
 // ---------------- DEMO-ONLY SECTION ----------------
 // Bounded random walk vitals generator for demos
 export function useDemoVitals(overrides?: DeepPartial<DemoSettings>) {
